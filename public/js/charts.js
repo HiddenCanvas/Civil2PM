@@ -38,14 +38,15 @@
       },
       series,
       labels: ['Selesai', 'Berjalan', 'Terlambat', 'Belum Mulai'],
-      colors: ['#10b981', '#6366f1', '#e11d48', '#cbd5e1'],
+      colors: ['#0f766e', '#0f4c81', '#b91c1c', '#cbd5e1'],
       stroke: { width: 2, colors: ['#ffffff'] },
       dataLabels: { enabled: false },
       legend: {
         position: 'bottom',
         fontSize: '11px',
-        markers: { width: 8, height: 8, radius: 4 },
-        itemMargin: { horizontal: 6, vertical: 2 },
+        labels: { colors: '#334155' },
+        markers: { width: 8, height: 8, radius: 2 },
+        itemMargin: { horizontal: 8, vertical: 2 },
       },
       plotOptions: {
         pie: {

@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Public Owner View — Civil2PM Agent</title>
+  <title>Laporan Proyek Owner — Civil2PM</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -23,132 +23,121 @@
   <script src="/js/owner.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.3/dist/cdn.min.js"></script>
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-900 antialiased" x-data="civil2pmOwner()" x-init="init()">
+<body class="min-h-screen" x-data="civil2pmOwner()" x-init="init()">
   <header class="bg-white border-b border-slate-200">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center font-extrabold text-sm">
-          C2
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="text-sm font-extrabold text-slate-900">Civil2PM Agent</span>
-            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-              Public Owner Link (Read-Only)
-            </span>
-          </div>
-          <p class="text-[11px] text-slate-500">Pemantauan progres proyek transparan tanpa login • Kontak pribadi disamarkan</p>
-        </div>
+        <span class="text-base font-bold tracking-tight text-slate-900">Civil2PM</span>
+        <span class="status-tag bg-slate-100 text-slate-800">Laporan Owner (Read-Only)</span>
       </div>
-      <a href="/" class="text-xs font-bold text-indigo-600 hover:underline">← Kembali ke Workspace PM</a>
+      <a href="/" class="text-sm font-medium text-[#0f4c81] hover:underline">Buka Workspace PM</a>
     </div>
   </header>
 
-  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6" x-cloak>
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-8" x-cloak>
     <template x-if="loading">
-      <div class="py-16 text-center text-sm text-slate-500">Memuat laporan progres proyek...</div>
+      <div class="py-16 text-center text-sm text-slate-600">Memuat laporan proyek...</div>
     </template>
 
     <template x-if="!loading && errorMessage">
-      <div class="bg-white rounded-2xl border border-rose-200 p-8 text-center max-w-md mx-auto">
-        <h2 class="text-base font-extrabold text-rose-700 mb-2">Tautan Tidak Tersedia</h2>
-        <p class="text-xs text-slate-600" x-text="errorMessage"></p>
+      <div class="section-surface p-8 text-center max-w-md mx-auto">
+        <h2 class="text-base font-bold text-red-700 mb-2">Tautan tidak tersedia</h2>
+        <p class="text-sm text-slate-600" x-text="errorMessage"></p>
       </div>
     </template>
 
-    <div x-show="!loading && data" class="space-y-6">
-      <!-- Project Hero + Donut Chart -->
-      <section class="grid grid-cols-1 md:grid-cols-12 gap-4">
-        <div class="md:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+    <div x-show="!loading && data" class="space-y-8">
+      <!-- Project Summary Header -->
+      <section class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center pb-6 border-b border-slate-200">
+        <div class="md:col-span-8 space-y-4">
           <div>
-            <span
-              class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 mb-2"
-              x-text="data?.project?.project_type_label"
-            ></span>
-            <h1 class="text-2xl font-extrabold text-slate-900" x-text="data?.project?.name"></h1>
-            <p class="text-sm text-slate-600 mt-1" x-text="data?.project?.unit_spec"></p>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900" x-text="data?.project?.name"></h1>
+            <p class="text-sm text-slate-600 mt-1">
+              <span x-text="data?.project?.project_type_label"></span>
+              <span class="mx-2 text-slate-300">|</span>
+              <span x-text="data?.project?.unit_spec"></span>
+            </p>
           </div>
 
-          <div class="grid grid-cols-3 gap-3 mt-5 pt-4 border-t border-slate-100 text-xs">
-            <div>
-              <div class="text-slate-500">Mulai Proyek</div>
+          <div class="grid grid-cols-3 gap-4 text-sm">
+            <div class="border-l-2 border-slate-300 pl-3">
+              <div class="text-xs text-slate-600">Mulai</div>
               <div class="font-bold text-slate-900 mt-0.5" x-text="data?.project?.start_date || '-'"></div>
             </div>
-            <div>
-              <div class="text-slate-500">Estimasi Selesai</div>
+            <div class="border-l-2 border-[#0f4c81] pl-3">
+              <div class="text-xs text-slate-600">Estimasi Selesai</div>
               <div class="font-bold text-slate-900 mt-0.5" x-text="data?.project?.planned_end_date || '-'"></div>
             </div>
-            <div>
-              <div class="text-slate-500">Target Kontrak</div>
+            <div class="border-l-2 pl-3" :class="(data?.metrics?.days_over_target || 0) > 0 ? 'border-red-700' : 'border-teal-700'">
+              <div class="text-xs text-slate-600">Target Kontrak</div>
               <div
                 class="font-bold mt-0.5"
-                :class="(data?.metrics?.days_over_target || 0) > 0 ? 'text-rose-600' : 'text-emerald-700'"
+                :class="(data?.metrics?.days_over_target || 0) > 0 ? 'text-red-700' : 'text-teal-800'"
                 x-text="data?.project?.target_end_date || '-'"
               ></div>
             </div>
           </div>
         </div>
 
-        <div class="md:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-1">Progres Keseluruhan</div>
+        <div class="md:col-span-4">
           <div id="owner-donut-chart" class="min-h-[205px]"></div>
         </div>
       </section>
 
-      <!-- Executive Status Report (Cached & Sanitized with DOMPurify) -->
-      <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h2 class="text-base font-extrabold text-slate-900">Ringkasan Eksekutif Terbaru</h2>
+      <!-- Executive Report -->
+      <section class="section-surface p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
+          <h2 class="text-lg font-bold text-slate-900">Ringkasan Eksekutif Terbaru</h2>
           <span
             x-show="data?.latest_status_report"
-            class="text-[11px] text-slate-500"
-            x-text="`Diperbarui: ${formatTimestamp(data?.latest_status_report?.created_at)}`"
+            class="text-xs text-slate-600"
+            x-text="`Diperbarui ${formatTimestamp(data?.latest_status_report?.created_at)}`"
           ></span>
         </div>
         <div
-          class="report-prose rounded-xl bg-slate-50 border border-slate-200/80 p-4"
+          class="report-prose"
           x-html="renderSafeMarkdown(data?.latest_status_report?.summary_markdown)"
         ></div>
       </section>
 
-      <!-- Milestone Schedule Table (Read-Only) -->
-      <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-        <h2 class="text-base font-extrabold text-slate-900 mb-3">Jadwal & Progres Fase Pekerjaan</h2>
-        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+      <!-- Read-only Schedule Table -->
+      <section class="space-y-3">
+        <h2 class="text-lg font-bold text-slate-900">Jadwal &amp; Progres Fase Pekerjaan</h2>
+        <div class="section-surface overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
-            <thead class="bg-slate-50 text-slate-600 uppercase text-[11px] border-b border-slate-200">
+            <thead class="bg-slate-50 text-slate-700 border-b border-slate-200">
               <tr>
-                <th class="py-2.5 px-3 font-bold">#</th>
-                <th class="py-2.5 px-3 font-bold">Fase Pekerjaan</th>
-                <th class="py-2.5 px-3 font-bold">Jadwal</th>
-                <th class="py-2.5 px-3 font-bold">PIC</th>
-                <th class="py-2.5 px-3 font-bold">Progres</th>
-                <th class="py-2.5 px-3 font-bold">Status</th>
+                <th class="py-3 px-3 font-semibold">No</th>
+                <th class="py-3 px-3 font-semibold">Fase Pekerjaan</th>
+                <th class="py-3 px-3 font-semibold">Jadwal</th>
+                <th class="py-3 px-3 font-semibold">PIC</th>
+                <th class="py-3 px-3 font-semibold">Progres</th>
+                <th class="py-3 px-3 font-semibold">Status</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100">
+            <tbody class="divide-y divide-slate-200">
               <template x-for="t in (data?.tasks || [])" :key="t.id">
                 <tr>
-                  <td class="py-2.5 px-3 font-bold text-slate-500" x-text="t.phase_order"></td>
-                  <td class="py-2.5 px-3 font-bold text-slate-900" x-text="t.title"></td>
-                  <td class="py-2.5 px-3 text-slate-600 whitespace-nowrap" x-text="`${t.start_date} s.d. ${t.end_date} (${t.duration_days}h)`"></td>
-                  <td class="py-2.5 px-3 text-slate-600" x-text="t.stakeholder_name || '-'"></td>
-                  <td class="py-2.5 px-3 min-w-[110px]">
+                  <td class="py-2.5 px-3 font-semibold text-slate-600" x-text="t.phase_order"></td>
+                  <td class="py-2.5 px-3 font-semibold text-slate-900" x-text="t.title"></td>
+                  <td class="py-2.5 px-3 text-slate-700 whitespace-nowrap" x-text="`${t.start_date} s.d. ${t.end_date} (${t.duration_days} hr)`"></td>
+                  <td class="py-2.5 px-3 text-slate-700" x-text="t.stakeholder_name || '-'"></td>
+                  <td class="py-2.5 px-3 min-w-[115px]">
                     <div class="flex items-center gap-2">
-                      <div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                        <div class="h-full bg-indigo-600 rounded-full" :style="`width: ${t.progress_pct}%`"></div>
+                      <div class="flex-1 h-1.5 bg-slate-200 rounded-sm overflow-hidden">
+                        <div class="h-full bg-[#0f4c81]" :style="`width: ${t.progress_pct}%`"></div>
                       </div>
-                      <span class="font-bold text-slate-700" x-text="`${t.progress_pct}%`"></span>
+                      <span class="font-semibold text-slate-900" x-text="`${t.progress_pct}%`"></span>
                     </div>
                   </td>
                   <td class="py-2.5 px-3">
                     <span
-                      class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                      class="status-tag"
                       :class="{
-                        'bg-emerald-100 text-emerald-800': t.status === 'COMPLETED',
-                        'bg-indigo-100 text-indigo-800': t.status === 'IN_PROGRESS',
-                        'bg-rose-100 text-rose-800': t.status === 'DELAYED',
-                        'bg-slate-100 text-slate-600': t.status === 'NOT_STARTED'
+                        'bg-teal-100 text-teal-900': t.status === 'COMPLETED',
+                        'bg-sky-100 text-sky-900': t.status === 'IN_PROGRESS',
+                        'bg-red-100 text-red-900': t.status === 'DELAYED',
+                        'bg-slate-100 text-slate-700': t.status === 'NOT_STARTED'
                       }"
                       x-text="t.status"
                     ></span>
@@ -160,22 +149,18 @@
         </div>
       </section>
 
-      <!-- Sanitized Team Directory (NO email / telegram_chat_id) -->
-      <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-        <div class="flex items-center justify-between mb-3">
-          <h2 class="text-base font-extrabold text-slate-900">Pihak Terlibat Proyek</h2>
-          <span class="text-[11px] text-slate-400">Kontak pribadi disembunyikan demi privasi</span>
+      <!-- Sanitized Team Directory -->
+      <section class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-bold text-slate-900">Pihak Terlibat Proyek</h2>
+          <span class="text-xs text-slate-600">Kontak pribadi disembunyikan untuk privasi</span>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
           <template x-for="st in (data?.stakeholders || [])" :key="st.id">
-            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <div class="font-bold text-slate-900" x-text="st.name"></div>
-              <div class="text-slate-600 mt-0.5" x-text="st.role_title"></div>
-              <span
-                class="inline-block mt-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold"
-                :class="st.category === 'INTERNAL' ? 'bg-indigo-100 text-indigo-800' : 'bg-sky-100 text-sky-800'"
-                x-text="st.category"
-              ></span>
+            <div class="section-surface p-4">
+              <div class="font-semibold text-slate-900" x-text="st.name"></div>
+              <div class="text-xs text-slate-600 mt-0.5" x-text="st.role_title"></div>
+              <span class="status-tag bg-slate-100 text-slate-800 mt-2" x-text="st.category"></span>
             </div>
           </template>
         </div>

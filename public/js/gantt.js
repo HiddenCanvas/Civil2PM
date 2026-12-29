@@ -167,11 +167,11 @@
         return `
           <div class="p-3 min-w-[240px] text-xs">
             <div class="font-bold text-white mb-1">${escapeHtml(t.title)} ${impactTag}</div>
-            <div class="text-slate-300">Jadwal: ${escapeHtml(t.start_date)} s.d. ${escapeHtml(t.end_date)} (${escapeHtml(t.duration_days)} hari)</div>
-            <div class="text-slate-300">Status: <strong class="text-white">${escapeHtml(t.status)}</strong> • Progres: <strong class="text-white">${escapeHtml(t.progress_pct)}%</strong></div>
-            <div class="text-slate-300">PIC: ${pic}</div>
+            <div class="text-slate-200">Jadwal: ${escapeHtml(t.start_date)} s.d. ${escapeHtml(t.end_date)} (${escapeHtml(t.duration_days)} hari)</div>
+            <div class="text-slate-200">Status: <strong class="text-white">${escapeHtml(t.status)}</strong> • Progres: <strong class="text-white">${escapeHtml(t.progress_pct)}%</strong></div>
+            <div class="text-slate-200">PIC: ${pic}</div>
             ${incidentBlock}
-            <div class="mt-2 text-[11px] text-indigo-300">Klik bar untuk buka Slide-Over Quick Edit</div>
+            <div class="mt-2 text-[11px] text-sky-300">Klik bar untuk edit detail fase</div>
           </div>
         `;
       },
