@@ -77,9 +77,9 @@ export const TOOL_JSON_SCHEMAS = Object.freeze({
       type: 'object',
       properties: {
         matched_task_id: {
-          type: 'string',
+          type: ['string', 'null'],
           description:
-            'UUID persis dari daftar task proyek yang mengalami kendala. Kosongkan string jika ambigu/tidak ditemukan.',
+            'UUID persis dari daftar task proyek yang mengalami kendala. Kosongkan string atau null jika ambigu/tidak ditemukan.',
         },
         delay_days: {
           type: 'integer',
@@ -99,8 +99,8 @@ export const TOOL_JSON_SCHEMAS = Object.freeze({
           description: 'True jika fase pekerjaan atau durasi keterlambatan tidak bisa ditentukan.',
         },
         clarification_question: {
-          type: 'string',
-          description: 'Pertanyaan singkat ke PM jika needs_clarification bernilai true.',
+          type: ['string', 'null'],
+          description: 'Pertanyaan singkat ke PM jika needs_clarification bernilai true, atau null jika tidak perlu.',
         },
       },
       required: ['delay_days', 'reason_summary', 'urgency_level', 'needs_clarification'],

@@ -23,9 +23,9 @@ Lalu buka `.env` dan isi placeholder berikut sesuai kebutuhan:
 | `APP_BASE_URL` | Ganti saat deploy | Lokal: `http://localhost:3000`. Saat deploy Vercel: ganti ke URL produksi Vercel-mu (mis. `https://civil2pm.vercel.app`). |
 | `DB_POOL_MAX` | Default OK | Lokal: `5`. Di Vercel: set `2` (atau kosongkan agar otomatis `2` saat `VERCEL=1`). |
 | `GEMINI_API_KEY` | **WAJIB untuk AI** | Ambil gratis di Google AI Studio (`https://aistudio.google.com/apikey`). |
-| `GEMINI_MODEL` | Default OK | `gemini-2.5-flash` |
+| `GEMINI_MODEL` | Default OK | `gemini-3.1-flash-lite` |
 | `GROQ_API_KEY` | **Sangat disarankan (Failover)** | Ambil gratis di Groq Console (`https://console.groq.com/keys`). Jika salah satu dari Gemini/Groq diisi, fitur AI sudah bisa jalan; jika keduanya diisi, failover otomatis aktif! |
-| `GROQ_MODEL` | Default OK | `llama-3.3-70b-versatile` |
+| `GROQ_MODEL` | Default OK | `openai/gpt-oss-120b` |
 | `TELEGRAM_BOT_TOKEN` | Opsional → wajib saat demo alert Telegram | Buat bot gratis di Telegram melalui `@BotFather` (`/newbot`), lalu salin token-nya. |
 | `TELEGRAM_DEFAULT_CHAT_ID` | Opsional → wajib saat demo alert Telegram | Chat dulu bot yang kamu buat (klik Start), lalu cek Chat ID akun/grupmu via `@userinfobot`. Placeholder demo `DEMO_BUDI_TELEGRAM_ID` otomatis diarahkan ke ID ini. |
 | `DISCORD_WEBHOOK_URL` | Opsional | Kosongkan jika hanya memakai Telegram. Jika ingin notif masuk Discord juga, tempel Webhook URL channel Discord. |
@@ -73,9 +73,9 @@ Saat mengimpor repo `https://github.com/HiddenCanvas/Civil2PM.git` ke Vercel →
 - `DATABASE_URL` = `<URI Supabase Transaction Pooler port 6543>`
 - `DB_POOL_MAX` = `2`
 - `GEMINI_API_KEY` = `<key asli>`
-- `GEMINI_MODEL` = `gemini-2.5-flash`
+- `GEMINI_MODEL` = `gemini-3.1-flash-lite`
 - `GROQ_API_KEY` = `<key asli>`
-- `GROQ_MODEL` = `llama-3.3-70b-versatile`
+- `GROQ_MODEL` = `openai/gpt-oss-120b`
 - `TELEGRAM_BOT_TOKEN` = `<token asli>`
 - `TELEGRAM_DEFAULT_CHAT_ID` = `<chat id asli>`
 - `MAIL_PROVIDER` = `resend`

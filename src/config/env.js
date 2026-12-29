@@ -39,9 +39,9 @@ const envSchema = z
     HTTP_TIMEOUT_MS: z.coerce.number().int().min(3000).max(15000).default(10000),
 
     GEMINI_API_KEY: optionalTrimmedString,
-    GEMINI_MODEL: optionalTrimmedString.transform((val) => val || 'gemini-2.5-flash'),
+    GEMINI_MODEL: optionalTrimmedString.transform((val) => val || 'gemini-3.1-flash-lite'),
     GROQ_API_KEY: optionalTrimmedString,
-    GROQ_MODEL: optionalTrimmedString.transform((val) => val || 'llama-3.3-70b-versatile'),
+    GROQ_MODEL: optionalTrimmedString.transform((val) => val || 'openai/gpt-oss-120b'),
 
     TELEGRAM_BOT_TOKEN: optionalTrimmedString,
     TELEGRAM_DEFAULT_CHAT_ID: optionalTrimmedString,

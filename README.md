@@ -34,7 +34,7 @@
 | :--- | :--- | :--- |
 | **Backend & Orchestrator** | Node.js (ESM), Express.js, Zod, Helmet, Express Rate Limit | REST API terpadu, engine deterministik, adapter LLM, static serving `public/` |
 | **Database** | PostgreSQL 15+ (Supabase / Neon Transaction Pooler) | 13 tabel murni **3NF**, 6 fungsi trigger integritas/subtype, 20 indeks, dan 2 SQL Views (`v_tasks_schedule`, `v_incident_impacts`) |
-| **AI Brain (LLM)** | Gemini API (`gemini-2.5-flash`) + failover Groq API (`llama-3.3-70b-versatile`) | Tool calling (7 provider-agnostic JSON Schema) + Template Fallback untuk laporan |
+| **AI Brain (LLM)** | Gemini API (`gemini-3.1-flash-lite`) + failover Groq API (`openai/gpt-oss-120b`) | Tool calling (7 provider-agnostic JSON Schema) + Template Fallback untuk laporan |
 | **Frontend & Visual** | HTML5, Tailwind CSS, Alpine.js, Frappe Gantt, ApexCharts, Marked, DOMPurify | Dashboard workspace responsif, Ghost Bar, donut chart, dan sanitasi XSS |
 | **External Channels** | Telegram Bot API, Discord Webhook (opsional), Resend API / Nodemailer SMTP | Pengingat internal otonom & email eksternal pasca-Approval Gate |
 | **Dual-Mode Hosting** | **Vercel Serverless** (`api/index.js`) & lokal/Render (`src/server.js`) | Deploy ringan serverless (`DB_POOL_MAX=2`) atau persistent server (`DB_POOL_MAX=5`) |
@@ -81,9 +81,9 @@ Salin [`.env.example`](.env.example) menjadi `.env` (jangan pernah meng-commit `
 | `APP_BASE_URL` | Tidak | `http://localhost:3000` | URL dasar untuk membentuk Public Owner Link |
 | `DB_POOL_MAX` | Tidak | `2` (Vercel) / `5` (Lokal) | Ukuran pool koneksi `pg.Pool` |
 | `GEMINI_API_KEY` | AI | — | API key Google AI Studio (utama) |
-| `GEMINI_MODEL` | Tidak | `gemini-2.5-flash` | Model Gemini yang dipakai |
+| `GEMINI_MODEL` | Tidak | `gemini-3.1-flash-lite` | Model Gemini yang dipakai |
 | `GROQ_API_KEY` | Failover AI | — | API key Groq Console (failover otomatis) |
-| `GROQ_MODEL` | Tidak | `llama-3.3-70b-versatile` | Model Groq yang dipakai |
+| `GROQ_MODEL` | Tidak | `openai/gpt-oss-120b` | Model Groq yang dipakai |
 | `TELEGRAM_BOT_TOKEN` | Opsional | — | Token bot Telegram untuk Autonomous Internal Alert |
 | `TELEGRAM_DEFAULT_CHAT_ID` | Opsional | — | Chat/Group ID tujuan notifikasi pengawas demo |
 | `DISCORD_WEBHOOK_URL` | Opsional | — | Webhook channel Discord tambahan |

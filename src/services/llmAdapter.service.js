@@ -15,7 +15,13 @@ function sanitizeJsonSchemaForGemini(schema) {
   if (!schema || typeof schema !== 'object') return schema;
   const out = {};
   for (const [k, v] of Object.entries(schema)) {
-    if (k === 'properties' && v && typeof v === 'object') {
+    if (k === 'type' && Array.isArray(v)) {
+      const nonNull = v.find((t) => t !== 'null') || 'string';
+      out.type = nonNull;
+      if (v.includes('null')) {
+        out.nullable = true;
+      }
+    } else if (k === 'properties' && v && typeof v === 'object') {
       out.properties = {};
       for (const [pk, pv] of Object.entries(v)) {
         out.properties[pk] = sanitizeJsonSchemaForGemini(pv);
