@@ -153,39 +153,39 @@
 
         <!-- Meaningful PM Decision Metrics + Blended Status Chart -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-          <div class="lg:col-span-8 grid grid-cols-2 gap-x-6 gap-y-5 py-2">
-            <div class="border-l-2 border-[#0f4c81] pl-4">
+          <div class="lg:col-span-8 section-surface grid grid-cols-2 overflow-hidden">
+            <div class="p-5 border-r border-b border-slate-200">
               <div class="text-sm font-medium text-slate-600">Penyelesaian Fase</div>
-              <div class="text-2xl font-bold text-slate-900 mt-1" x-text="`${workspace?.metrics?.completed_count ?? 0} dari ${workspace?.metrics?.total_tasks ?? 0} fase`"></div>
-              <div class="text-sm text-slate-600 mt-0.5" x-text="`Progres rata-rata ${workspace?.metrics?.overall_progress_pct ?? 0}%`"></div>
+              <div class="text-2xl font-bold text-slate-900 mt-1.5" x-text="`${workspace?.metrics?.completed_count ?? 0} dari ${workspace?.metrics?.total_tasks ?? 0} fase`"></div>
+              <div class="text-sm text-slate-600 mt-1" x-text="`Progres rata-rata ${workspace?.metrics?.overall_progress_pct ?? 0}%`"></div>
             </div>
 
-            <div class="border-l-2 pl-4" :class="(workspace?.metrics?.days_over_target || 0) > 0 ? 'border-red-700' : 'border-teal-700'">
+            <div class="p-5 border-b border-slate-200">
               <div class="text-sm font-medium text-slate-600">Estimasi Selesai</div>
-              <div class="text-2xl font-bold text-slate-900 mt-1" x-text="workspace?.metrics?.planned_end_date || '-'"></div>
+              <div class="text-2xl font-bold text-slate-900 mt-1.5" x-text="workspace?.metrics?.planned_end_date || '-'"></div>
               <div
-                class="text-sm font-medium mt-0.5"
+                class="text-sm font-medium mt-1"
                 :class="(workspace?.metrics?.days_over_target || 0) > 0 ? 'text-red-700' : 'text-teal-800'"
                 x-text="(workspace?.metrics?.days_over_target || 0) > 0 ? `Lewat target kontrak ${workspace.metrics.days_over_target} hari` : (workspace?.metrics?.target_end_date ? `Dalam target (${workspace.metrics.target_end_date})` : 'Belum ada target kontrak')"
               ></div>
             </div>
 
-            <div class="border-l-2 pl-4" :class="(workspace?.metrics?.active_cost_risk || 0) > 0 ? 'border-red-700' : 'border-slate-300'">
+            <div class="p-5 border-r border-slate-200">
               <div class="text-sm font-medium text-slate-600">Eksposur Biaya Keterlambatan</div>
               <div
-                class="text-2xl font-bold mt-1"
+                class="text-2xl font-bold mt-1.5"
                 :class="(workspace?.metrics?.active_cost_risk || 0) > 0 ? 'text-red-700' : 'text-slate-900'"
                 x-text="formatRupiah(workspace?.metrics?.active_cost_risk || 0)"
               ></div>
-              <div class="text-sm text-slate-600 mt-0.5">Berdasarkan usulan jadwal tertahan</div>
+              <div class="text-sm text-slate-600 mt-1">Berdasarkan usulan jadwal tertahan</div>
             </div>
 
-            <div class="border-l-2 pl-4" :class="(workspace?.metrics?.pending_approval_count || 0) > 0 ? 'border-amber-600' : 'border-slate-300'">
+            <div class="p-5">
               <div class="text-sm font-medium text-slate-600">Keputusan PM Tertunda</div>
-              <div class="text-2xl font-bold text-slate-900 mt-1" x-text="`${workspace?.metrics?.pending_approval_count ?? 0} usulan`"></div>
+              <div class="text-2xl font-bold text-slate-900 mt-1.5" x-text="`${workspace?.metrics?.pending_approval_count ?? 0} usulan`"></div>
               <a
                 href="#approval-gate-section"
-                class="text-sm font-medium text-[#0f4c81] hover:underline mt-0.5 inline-block"
+                class="text-sm font-medium text-[#0f4c81] hover:underline mt-1 inline-block"
               >
                 Tinjau di bagian Persetujuan
               </a>

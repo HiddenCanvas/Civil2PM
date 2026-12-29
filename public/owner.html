@@ -59,19 +59,19 @@
             </p>
           </div>
 
-          <div class="grid grid-cols-3 gap-4 text-sm">
-            <div class="border-l-2 border-slate-300 pl-3">
+          <div class="section-surface grid grid-cols-3 divide-x divide-slate-200 text-sm">
+            <div class="p-4">
               <div class="text-xs text-slate-600">Mulai</div>
-              <div class="font-bold text-slate-900 mt-0.5" x-text="data?.project?.start_date || '-'"></div>
+              <div class="font-bold text-slate-900 mt-1" x-text="data?.project?.start_date || '-'"></div>
             </div>
-            <div class="border-l-2 border-[#0f4c81] pl-3">
+            <div class="p-4">
               <div class="text-xs text-slate-600">Estimasi Selesai</div>
-              <div class="font-bold text-slate-900 mt-0.5" x-text="data?.project?.planned_end_date || '-'"></div>
+              <div class="font-bold text-slate-900 mt-1" x-text="data?.project?.planned_end_date || '-'"></div>
             </div>
-            <div class="border-l-2 pl-3" :class="(data?.metrics?.days_over_target || 0) > 0 ? 'border-red-700' : 'border-teal-700'">
+            <div class="p-4">
               <div class="text-xs text-slate-600">Target Kontrak</div>
               <div
-                class="font-bold mt-0.5"
+                class="font-bold mt-1"
                 :class="(data?.metrics?.days_over_target || 0) > 0 ? 'text-red-700' : 'text-teal-800'"
                 x-text="data?.project?.target_end_date || '-'"
               ></div>
