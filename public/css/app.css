@@ -2,13 +2,12 @@
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Single Professional Accent: Steel Blue (Engineering / Construction) */
+  /* Single Professional Accent: Steel Blue */
   --accent: #0f4c81;
-  --accent-hover: #0c3d66;
-  --accent-soft: #eef4fa;
-  --accent-border: #c5d9ec;
+  --accent-hover: #0b3a63;
+  --accent-tint: #f0f5fa;
 
-  --surface-bg: #f4f6f8;
+  --surface-bg: #f6f8fa;
   --surface-card: #ffffff;
   --border-subtle: #e2e8f0;
   --border-strong: #cbd5e1;
@@ -36,18 +35,19 @@ body {
   display: none !important;
 }
 
-/* Primary & Secondary Consistent Buttons (No pill shapes, no purple gradients) */
+/* ==========================================================================
+   Consistent Buttons — Larger Primary Actions, Rectangular Corners (No Pills)
+   ========================================================================== */
 .btn-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.375rem;
   background-color: var(--accent);
   color: #ffffff;
   border: 1px solid var(--accent);
   border-radius: 0.375rem;
-  padding: 0.45rem 0.9rem;
-  font-size: 0.8125rem;
+  padding: 0.55rem 1.1rem;
+  font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.25;
   transition: background-color 140ms ease, border-color 140ms ease;
@@ -61,17 +61,40 @@ body {
   cursor: not-allowed;
 }
 
+/* Emphasized Primary Action for Core Workflow Steps */
+.btn-primary-lg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--accent);
+  color: #ffffff;
+  border: 1px solid var(--accent);
+  border-radius: 0.375rem;
+  padding: 0.72rem 1.5rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.btn-primary-lg:hover:not(:disabled) {
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+.btn-primary-lg:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .btn-secondary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.375rem;
   background-color: #ffffff;
   color: var(--text-primary);
   border: 1px solid var(--border-strong);
   border-radius: 0.375rem;
-  padding: 0.45rem 0.85rem;
-  font-size: 0.8125rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.25;
   transition: background-color 140ms ease, border-color 140ms ease;
@@ -92,8 +115,8 @@ body {
   color: #b91c1c;
   border: 1px solid #fca5a5;
   border-radius: 0.375rem;
-  padding: 0.45rem 0.85rem;
-  font-size: 0.8125rem;
+  padding: 0.55rem 1.1rem;
+  font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.25;
   transition: background-color 140ms ease;
@@ -106,14 +129,38 @@ body {
   cursor: not-allowed;
 }
 
+/* Primary Navigation Tabs (Flat Underline Style) */
+.nav-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 3.5rem;
+  padding: 0 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  border-bottom: 2px solid transparent;
+  transition: color 140ms ease, border-color 140ms ease;
+  white-space: nowrap;
+}
+.nav-tab:hover {
+  color: var(--text-primary);
+}
+.nav-tab-active {
+  color: var(--accent);
+  font-weight: 700;
+  border-bottom-color: var(--accent);
+}
+
 .field-input {
   width: 100%;
   background-color: #ffffff;
   color: var(--text-primary);
   border: 1px solid var(--border-strong);
   border-radius: 0.375rem;
-  padding: 0.5rem 0.75rem;
-  font-size: 0.875rem;
+  padding: 0.625rem 0.85rem;
+  font-size: 0.9375rem;
   line-height: 1.4;
 }
 .field-input:focus {
@@ -126,18 +173,33 @@ body {
   color: var(--text-muted);
 }
 
-/* Status tag: rectangular crisp tag, no rounded-full pills */
+.field-input-sm {
+  width: 100%;
+  background-color: #ffffff;
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: 0.375rem;
+  padding: 0.45rem 0.7rem;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+.field-input-sm:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(15, 76, 129, 0.14);
+}
+
+/* Rectangular status tag */
 .status-tag {
   display: inline-flex;
   align-items: center;
   border-radius: 0.25rem;
   padding: 0.15rem 0.5rem;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
-/* Flat section dividers blended onto calm background */
 .section-surface {
   background-color: var(--surface-card);
   border: 1px solid var(--border-subtle);
@@ -149,7 +211,7 @@ body {
    ========================================================================== */
 .gantt-shell {
   overflow-x: auto;
-  border-radius: 0.375rem;
+  border-radius: 0.5rem;
   border: 1px solid var(--border-subtle);
   background: #ffffff;
 }
@@ -188,7 +250,6 @@ body {
   fill: #0f172a;
 }
 
-/* Single CSS class per bar (Frappe Gantt v0.6.1 requirement) */
 .gantt .bar-wrapper.bar-completed .bar {
   fill: #0f766e;
 }
@@ -219,7 +280,6 @@ body {
   fill: #991b1b;
 }
 
-/* Dependency Highlighting untuk fase turunan terdampak */
 .gantt .bar-wrapper.bar-impacted .bar {
   fill: #d97706;
   stroke: #92400e;
@@ -229,7 +289,6 @@ body {
   fill: #b45309;
 }
 
-/* Ghost Bar: bayangan usulan jadwal baru (transparan + garis putus-putus) */
 .gantt .bar-wrapper.bar-ghost .bar {
   fill: rgba(217, 119, 6, 0.16);
   stroke: #b45309;
@@ -260,36 +319,36 @@ body {
   border-top-color: #0f172a;
 }
 
-/* Markdown Executive Report Styling (Rendered after DOMPurify.sanitize) */
+/* Markdown Executive Report Styling */
 .report-prose h1,
 .report-prose h2,
 .report-prose h3,
 .report-prose h4 {
   color: var(--text-primary);
   font-weight: 700;
-  margin-top: 0.75rem;
+  margin-top: 0.85rem;
   margin-bottom: 0.35rem;
 }
 .report-prose h3 {
-  font-size: 0.95rem;
+  font-size: 1rem;
 }
 .report-prose h4 {
-  font-size: 0.875rem;
+  font-size: 0.9rem;
   color: var(--text-secondary);
 }
 .report-prose p,
 .report-prose li {
   color: var(--text-secondary);
-  font-size: 0.875rem;
-  line-height: 1.6;
+  font-size: 0.9rem;
+  line-height: 1.65;
 }
 .report-prose p {
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.55rem;
 }
 .report-prose ul,
 .report-prose ol {
-  margin-left: 1.15rem;
-  margin-bottom: 0.5rem;
+  margin-left: 1.2rem;
+  margin-bottom: 0.6rem;
   list-style-type: disc;
 }
 .report-prose strong {
@@ -297,7 +356,6 @@ body {
   font-weight: 700;
 }
 
-/* Scrollbar */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;

@@ -35,6 +35,7 @@
   global.civil2pmWorkspace = function civil2pmWorkspace() {
     return {
       // Global UI state
+      activeTab: 'ringkasan', // 'ringkasan' | 'jadwal' | 'persetujuan' | 'tim' | 'laporan'
       loading: true,
       busyAction: '',
       demoMode: true,
@@ -134,6 +135,19 @@
       },
 
       async init() {
+        const validTabs = ['ringkasan', 'jadwal', 'persetujuan', 'tim', 'laporan'];
+        const hashTab = (global.location.hash || '').replace(/^#/, '');
+        if (validTabs.includes(hashTab)) {
+          this.activeTab = hashTab;
+        }
+        global.addEventListener('hashchange', () => {
+          const next = (global.location.hash || '').replace(/^#/, '');
+          if (validTabs.includes(next) && next !== this.activeTab) {
+            this.activeTab = next;
+            this.$nextTick(() => this.renderVisuals());
+          }
+        });
+
         this.loading = true;
         try {
           const [healthRes, typesRes, projRes] = await Promise.all([
@@ -268,10 +282,31 @@
         };
       },
 
+      setActiveTab(tab) {
+        this.activeTab = tab;
+        try {
+          global.history.replaceState(null, '', `#${tab}`);
+        } catch {}
+        global.scrollTo({ top: 0, behavior: 'smooth' });
+        this.$nextTick(() => {
+          this.renderVisuals();
+        });
+      },
+
+      get internalStakeholders() {
+        return (this.workspace?.stakeholders || []).filter((s) => s.category === 'INTERNAL');
+      },
+
+      get externalStakeholders() {
+        return (this.workspace?.stakeholders || []).filter((s) => s.category === 'EXTERNAL');
+      },
+
       renderVisuals() {
         if (!this.workspace) return;
-        global.Civil2PMCharts.renderStatusDonut('#status-donut-chart', this.workspace.metrics);
-        if (this.scheduleView === 'gantt') {
+        if (this.activeTab === 'ringkasan') {
+          global.Civil2PMCharts.renderStatusDonut('#status-donut-chart', this.workspace.metrics);
+        }
+        if (this.activeTab === 'jadwal' && this.scheduleView === 'gantt') {
           global.Civil2PMGantt.renderGantt({
             containerSelector: '#gantt-chart',
             tasks: this.workspace.tasks || [],
@@ -295,8 +330,7 @@
       },
 
       scrollToApprovalGate() {
-        const el = document.getElementById('approval-gate-section');
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        this.setActiveTab('persetujuan');
       },
 
       isTaskImpacted(taskId) {

@@ -32,7 +32,7 @@
 <body class="min-h-screen" x-data="civil2pmWorkspace()" x-init="init()">
 
   <!-- Toast Notifications -->
-  <div class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none">
+  <div class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none">
     <template x-for="toast in toasts" :key="toast.id">
       <div
         class="pointer-events-auto rounded-md px-4 py-3 text-sm font-medium border shadow-sm"
@@ -46,32 +46,20 @@
     </template>
   </div>
 
-  <!-- Simple Top Navigation (Single row, no duplicates, no decorative icons) -->
+  <!-- Top Navigation: Single Clean Header + 5 Classified Views -->
   <header class="sticky top-0 z-30 bg-white border-b border-slate-200">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-6 min-w-0">
-        <a href="#ringkasan" class="text-base font-bold tracking-tight text-slate-900 shrink-0">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-4 min-w-0">
+        <button
+          type="button"
+          @click="setActiveTab('ringkasan')"
+          class="text-base font-bold tracking-tight text-slate-900 shrink-0"
+        >
           Civil2PM
-        </a>
+        </button>
 
-        <nav class="hidden md:flex items-center gap-5 text-sm font-medium text-slate-600">
-          <a href="#ringkasan" class="hover:text-slate-900">Ringkasan</a>
-          <a href="#jadwal" class="hover:text-slate-900">Jadwal</a>
-          <a href="#approval-gate-section" class="hover:text-slate-900 inline-flex items-center gap-1.5">
-            <span>Persetujuan</span>
-            <span
-              x-show="(workspace?.metrics?.pending_approval_count || 0) > 0"
-              class="status-tag bg-amber-100 text-amber-900"
-              x-text="workspace?.metrics?.pending_approval_count"
-            ></span>
-          </a>
-          <a href="#laporan" class="hover:text-slate-900">Laporan</a>
-        </nav>
-      </div>
-
-      <div class="flex items-center gap-2 shrink-0">
         <select
-          class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-900 focus:outline-none focus:border-[#0f4c81] max-w-[200px]"
+          class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-900 focus:outline-none focus:border-[#0f4c81] max-w-[210px]"
           :value="activeProjectId"
           @change="selectProject($event.target.value)"
           aria-label="Pilih Proyek"
@@ -80,87 +68,189 @@
             <option :value="p.id" x-text="p.name"></option>
           </template>
         </select>
+      </div>
 
+      <!-- Desktop Classified Tabs -->
+      <nav class="hidden lg:flex items-center gap-6" aria-label="Navigasi Utama">
+        <button type="button" @click="setActiveTab('ringkasan')" class="nav-tab" :class="activeTab === 'ringkasan' && 'nav-tab-active'">
+          Ringkasan
+        </button>
+        <button type="button" @click="setActiveTab('jadwal')" class="nav-tab" :class="activeTab === 'jadwal' && 'nav-tab-active'">
+          Jadwal
+        </button>
+        <button type="button" @click="setActiveTab('persetujuan')" class="nav-tab" :class="activeTab === 'persetujuan' && 'nav-tab-active'">
+          <span>Persetujuan</span>
+          <span
+            x-show="(workspace?.metrics?.pending_approval_count || 0) > 0"
+            class="status-tag bg-amber-100 text-amber-900"
+            x-text="workspace?.metrics?.pending_approval_count"
+          ></span>
+        </button>
+        <button type="button" @click="setActiveTab('tim')" class="nav-tab" :class="activeTab === 'tim' && 'nav-tab-active'">
+          Tim &amp; Kanal
+        </button>
+        <button type="button" @click="setActiveTab('laporan')" class="nav-tab" :class="activeTab === 'laporan' && 'nav-tab-active'">
+          Laporan &amp; Log
+        </button>
+      </nav>
+
+      <div class="flex items-center gap-2 shrink-0">
         <button
           x-show="workspace"
-          @click="settingsModalOpen = true; settingsTab = 'general'"
+          @click="settingsModalOpen = true"
           class="btn-secondary hidden sm:inline-flex"
         >
           Pengaturan
         </button>
-
-        <button
-          x-show="demoMode"
-          @click="resetDemoWorkspace()"
-          :disabled="busyAction === 'reset-demo'"
-          class="btn-secondary hidden sm:inline-flex"
-        >
-          <span x-text="busyAction === 'reset-demo' ? 'Mereset...' : 'Reset Demo'"></span>
-        </button>
-
         <button @click="initModalOpen = true" class="btn-primary">
           Proyek Baru
         </button>
       </div>
     </div>
+
+    <!-- Mobile / Tablet Tab Strip -->
+    <div class="lg:hidden border-t border-slate-200 overflow-x-auto">
+      <div class="max-w-6xl mx-auto px-4 flex items-center gap-5">
+        <button type="button" @click="setActiveTab('ringkasan')" class="nav-tab !h-11" :class="activeTab === 'ringkasan' && 'nav-tab-active'">
+          Ringkasan
+        </button>
+        <button type="button" @click="setActiveTab('jadwal')" class="nav-tab !h-11" :class="activeTab === 'jadwal' && 'nav-tab-active'">
+          Jadwal
+        </button>
+        <button type="button" @click="setActiveTab('persetujuan')" class="nav-tab !h-11" :class="activeTab === 'persetujuan' && 'nav-tab-active'">
+          <span>Persetujuan</span>
+          <span
+            x-show="(workspace?.metrics?.pending_approval_count || 0) > 0"
+            class="status-tag bg-amber-100 text-amber-900"
+            x-text="workspace?.metrics?.pending_approval_count"
+          ></span>
+        </button>
+        <button type="button" @click="setActiveTab('tim')" class="nav-tab !h-11" :class="activeTab === 'tim' && 'nav-tab-active'">
+          Tim &amp; Kanal
+        </button>
+        <button type="button" @click="setActiveTab('laporan')" class="nav-tab !h-11" :class="activeTab === 'laporan' && 'nav-tab-active'">
+          Laporan &amp; Log
+        </button>
+      </div>
+    </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8" x-cloak>
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8" x-cloak>
     <template x-if="loading">
-      <div class="py-20 text-center text-sm text-slate-600">Memuat data proyek...</div>
+      <div class="py-24 text-center text-sm text-slate-600">Memuat data proyek...</div>
     </template>
 
     <template x-if="!loading && !workspace">
       <div class="section-surface p-10 text-center max-w-lg mx-auto">
-        <h2 class="text-lg font-bold text-slate-900 mb-2">Belum ada proyek</h2>
+        <h2 class="text-xl font-bold text-slate-900 mb-2">Belum ada proyek</h2>
         <p class="text-sm text-slate-600 mb-6">
-          Buat proyek konstruksi baru untuk menyusun jadwal fase kerja otomatis, atau muat proyek contoh.
+          Mulai dengan membuat proyek konstruksi baru untuk menyusun jadwal fase otomatis, atau muat proyek contoh.
         </p>
         <div class="flex justify-center gap-3">
-          <button @click="initModalOpen = true" class="btn-primary">Buat Proyek Baru</button>
+          <button @click="initModalOpen = true" class="btn-primary-lg">Buat Proyek Baru</button>
           <button x-show="demoMode" @click="resetDemoWorkspace()" class="btn-secondary">Muat Proyek Demo</button>
         </div>
       </div>
     </template>
 
-    <!-- Linear Top-to-Bottom Workflow -->
-    <div x-show="!loading && workspace" class="space-y-8">
+    <div x-show="!loading && workspace">
 
-      <!-- STEP 1: RINGKASAN PROYEK & METRIK KEPUTUSAN -->
-      <section id="ringkasan" class="scroll-mt-20 space-y-5">
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-slate-200">
-          <div>
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900" x-text="workspace?.project?.name"></h1>
-            <p class="text-sm text-slate-600 mt-1">
+      <!-- ================================================================== -->
+      <!-- VIEW 1: RINGKASAN (1 Primary Action + Real Decision Metrics)        -->
+      <!-- ================================================================== -->
+      <section x-show="activeTab === 'ringkasan'" class="space-y-8">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-slate-200">
+          <div class="space-y-1.5">
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900" x-text="workspace?.project?.name"></h1>
+            <p class="text-sm text-slate-700">
               <span x-text="workspace?.project?.project_type_label"></span>
               <span class="mx-2 text-slate-300">|</span>
               <span x-text="workspace?.project?.unit_spec"></span>
               <span class="mx-2 text-slate-300">|</span>
               <span>Biaya operasional <strong class="text-slate-900" x-text="formatRupiah(workspace?.project?.daily_operational_cost) + '/hari'"></strong></span>
             </p>
-            <p
-              x-show="workspace?.project?.special_constraints"
-              class="text-sm text-slate-600 mt-2 max-w-3xl"
-            >
+            <p x-show="workspace?.project?.special_constraints" class="text-sm text-slate-600 max-w-3xl">
               Catatan lapangan: <span class="text-slate-800" x-text="workspace?.project?.special_constraints"></span>
             </p>
           </div>
-          <div class="flex items-center gap-2 sm:hidden">
-            <button @click="settingsModalOpen = true; settingsTab = 'general'" class="btn-secondary">Pengaturan</button>
-            <button x-show="demoMode" @click="resetDemoWorkspace()" class="btn-secondary">Reset Demo</button>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <button @click="settingsModalOpen = true" class="btn-secondary sm:hidden">Pengaturan</button>
+            <button
+              x-show="demoMode"
+              @click="resetDemoWorkspace()"
+              :disabled="busyAction === 'reset-demo'"
+              class="btn-secondary"
+            >
+              <span x-text="busyAction === 'reset-demo' ? 'Mereset...' : 'Reset Demo'"></span>
+            </button>
           </div>
         </div>
 
-        <!-- Meaningful PM Decision Metrics + Blended Status Chart -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-          <div class="lg:col-span-8 section-surface grid grid-cols-2 overflow-hidden">
-            <div class="p-5 border-r border-b border-slate-200">
+        <!-- Primary Action: Report Field Incident -->
+        <div class="section-surface p-6 space-y-3">
+          <form @submit.prevent="submitIncidentReport()" class="space-y-3">
+            <div>
+              <label for="incident-input" class="block text-base font-bold text-slate-900">
+                Laporkan Kendala Lapangan
+              </label>
+              <p class="text-sm text-slate-600 mt-0.5">
+                Tulis kondisi lapangan dengan bahasa biasa untuk menghitung dampak pergeseran fase berantai dan estimasi biaya keterlambatan.
+              </p>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-3">
+              <input
+                id="incident-input"
+                type="text"
+                x-model="incidentInput"
+                placeholder="Contoh: Hujan deras 3 hari di Blok A, pekerjaan pondasi mundur 4 hari"
+                class="field-input flex-1"
+              />
+              <button
+                type="submit"
+                :disabled="busyAction === 'report-incident'"
+                class="btn-primary-lg whitespace-nowrap"
+              >
+                <span x-text="busyAction === 'report-incident' ? 'Menganalisis Dampak...' : 'Pindai Dampak'"></span>
+              </button>
+            </div>
+            <div class="flex flex-wrap items-center gap-4 text-xs text-slate-600 pt-1">
+              <span>Contoh cepat:</span>
+              <button
+                type="button"
+                @click="incidentInput = 'Hujan deras 3 hari di Blok A, pekerjaan pondasi mundur 4 hari'"
+                class="text-[#0f4c81] font-semibold hover:underline"
+              >
+                Pondasi mundur 4 hari karena hujan
+              </button>
+              <button
+                type="button"
+                @click="incidentInput = 'Pengiriman bata ringan tertahan 2 hari, pekerjaan pasang bata mundur 2 hari'"
+                class="text-[#0f4c81] font-semibold hover:underline"
+              >
+                Pasang bata mundur 2 hari
+              </button>
+            </div>
+          </form>
+
+          <div
+            x-show="clarificationMessage"
+            class="rounded-md bg-amber-50 border border-amber-300 px-4 py-3 text-sm text-amber-950"
+          >
+            <strong>Perlu klarifikasi:</strong> <span x-text="clarificationMessage"></span>
+          </div>
+        </div>
+
+        <!-- Decision Metrics Grid + Blended Status Chart -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-8 section-surface grid grid-cols-1 sm:grid-cols-2 overflow-hidden">
+            <div class="p-6 border-b sm:border-r border-slate-200">
               <div class="text-sm font-medium text-slate-600">Penyelesaian Fase</div>
               <div class="text-2xl font-bold text-slate-900 mt-1.5" x-text="`${workspace?.metrics?.completed_count ?? 0} dari ${workspace?.metrics?.total_tasks ?? 0} fase`"></div>
               <div class="text-sm text-slate-600 mt-1" x-text="`Progres rata-rata ${workspace?.metrics?.overall_progress_pct ?? 0}%`"></div>
             </div>
 
-            <div class="p-5 border-b border-slate-200">
+            <div class="p-6 border-b border-slate-200">
               <div class="text-sm font-medium text-slate-600">Estimasi Selesai</div>
               <div class="text-2xl font-bold text-slate-900 mt-1.5" x-text="workspace?.metrics?.planned_end_date || '-'"></div>
               <div
@@ -170,134 +260,68 @@
               ></div>
             </div>
 
-            <div class="p-5 border-r border-slate-200">
+            <div class="p-6 border-b sm:border-b-0 sm:border-r border-slate-200">
               <div class="text-sm font-medium text-slate-600">Eksposur Biaya Keterlambatan</div>
               <div
                 class="text-2xl font-bold mt-1.5"
                 :class="(workspace?.metrics?.active_cost_risk || 0) > 0 ? 'text-red-700' : 'text-slate-900'"
                 x-text="formatRupiah(workspace?.metrics?.active_cost_risk || 0)"
               ></div>
-              <div class="text-sm text-slate-600 mt-1">Berdasarkan usulan jadwal tertahan</div>
+              <div class="text-sm text-slate-600 mt-1">Dari usulan perubahan yang tertahan</div>
             </div>
 
-            <div class="p-5">
+            <div class="p-6">
               <div class="text-sm font-medium text-slate-600">Keputusan PM Tertunda</div>
               <div class="text-2xl font-bold text-slate-900 mt-1.5" x-text="`${workspace?.metrics?.pending_approval_count ?? 0} usulan`"></div>
-              <a
-                href="#approval-gate-section"
-                class="text-sm font-medium text-[#0f4c81] hover:underline mt-1 inline-block"
+              <button
+                type="button"
+                @click="setActiveTab('persetujuan')"
+                class="text-sm font-semibold text-[#0f4c81] hover:underline mt-1"
               >
-                Tinjau di bagian Persetujuan
-              </a>
+                Buka antrean persetujuan
+              </button>
             </div>
           </div>
 
           <div class="lg:col-span-4">
-            <div id="status-donut-chart" class="min-h-[205px]"></div>
+            <div id="status-donut-chart" class="min-h-[210px]"></div>
           </div>
-        </div>
-
-        <!-- Primary Action Bar: Incident Scanner + Secondary Quick Re-Adjust -->
-        <div class="section-surface p-5 space-y-4">
-          <form @submit.prevent="submitIncidentReport()" class="space-y-2">
-            <label for="incident-input" class="block text-sm font-semibold text-slate-900">
-              Laporkan kendala lapangan untuk menghitung dampak jadwal &amp; biaya otomatis
-            </label>
-            <div class="flex flex-col sm:flex-row gap-2.5">
-              <input
-                id="incident-input"
-                type="text"
-                x-model="incidentInput"
-                placeholder='Contoh: Hujan deras 3 hari di Blok A, pekerjaan pondasi mundur 4 hari'
-                class="field-input flex-1"
-              />
-              <button
-                type="submit"
-                :disabled="busyAction === 'report-incident'"
-                class="btn-primary whitespace-nowrap sm:px-5"
-              >
-                <span x-text="busyAction === 'report-incident' ? 'Menganalisis...' : 'Pindai Dampak'"></span>
-              </button>
-            </div>
-            <div class="flex flex-wrap items-center gap-3 text-xs text-slate-600 pt-0.5">
-              <span>Coba cepat:</span>
-              <button
-                type="button"
-                @click="incidentInput = 'Hujan deras 3 hari di Blok A, pekerjaan pondasi mundur 4 hari'"
-                class="text-[#0f4c81] font-medium hover:underline"
-              >
-                Pondasi mundur 4 hari karena hujan
-              </button>
-              <button
-                type="button"
-                @click="incidentInput = 'Pengiriman bata ringan tertahan 2 hari, pekerjaan pasang bata mundur 2 hari'"
-                class="text-[#0f4c81] font-medium hover:underline"
-              >
-                Pasang bata mundur 2 hari
-              </button>
-            </div>
-          </form>
-
-          <div
-            x-show="clarificationMessage"
-            class="rounded-md bg-amber-50 border border-amber-300 px-3.5 py-2.5 text-sm text-amber-950"
-          >
-            <strong>Perlu klarifikasi:</strong> <span x-text="clarificationMessage"></span>
-          </div>
-
-          <form @submit.prevent="submitAiReadjust()" class="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center gap-2.5">
-            <label for="readjust-input" class="text-sm font-medium text-slate-700 shrink-0">
-              Ubah jadwal cepat:
-            </label>
-            <input
-              id="readjust-input"
-              type="text"
-              x-model="readjustInput"
-              placeholder='Contoh: Tambahkan fase Instalasi Pagar 5 hari setelah Finishing'
-              class="field-input flex-1"
-            />
-            <button
-              type="submit"
-              :disabled="busyAction === 'readjust'"
-              class="btn-secondary whitespace-nowrap"
-            >
-              <span x-text="busyAction === 'readjust' ? 'Memproses...' : 'Terapkan'"></span>
-            </button>
-          </form>
         </div>
       </section>
 
-      <!-- STEP 2: JADWAL FASE PEKERJAAN (GANTT / TABEL INLINE EDIT) -->
-      <section id="jadwal" class="scroll-mt-20 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
+      <!-- ================================================================== -->
+      <!-- VIEW 2: JADWAL (Dedicated Full-Width Gantt / Table + Quick Adjust) -->
+      <!-- ================================================================== -->
+      <section x-show="activeTab === 'jadwal'" class="space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-slate-200">
           <div>
-            <h2 class="text-lg font-bold text-slate-900">Jadwal Fase Pekerjaan</h2>
-            <p class="text-sm text-slate-600">Klik batang jadwal pada Gantt untuk mengubah detail, atau beralih ke tampilan tabel.</p>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900">Jadwal Fase Pekerjaan</h1>
+            <p class="text-sm text-slate-600 mt-1">Klik batang jadwal pada Timeline untuk mengedit detail fase, atau ubah langsung di mode Tabel.</p>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2">
-            <div class="inline-flex border border-slate-300 rounded-md overflow-hidden bg-white text-xs font-semibold">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="inline-flex border border-slate-300 rounded-md overflow-hidden bg-white text-sm font-semibold">
               <button
                 @click="setScheduleView('gantt')"
-                class="px-3 py-1.5"
+                class="px-3.5 py-2"
                 :class="scheduleView === 'gantt' ? 'bg-[#0f4c81] text-white' : 'text-slate-700 hover:bg-slate-50'"
               >
                 Timeline
               </button>
               <button
                 @click="setScheduleView('table')"
-                class="px-3 py-1.5 border-l border-slate-300"
+                class="px-3.5 py-2 border-l border-slate-300"
                 :class="scheduleView === 'table' ? 'bg-[#0f4c81] text-white' : 'text-slate-700 hover:bg-slate-50'"
               >
                 Tabel
               </button>
             </div>
 
-            <div x-show="scheduleView === 'gantt'" class="inline-flex border border-slate-300 rounded-md overflow-hidden bg-white text-xs font-semibold">
+            <div x-show="scheduleView === 'gantt'" class="inline-flex border border-slate-300 rounded-md overflow-hidden bg-white text-sm font-semibold">
               <template x-for="(mode, idx) in ['Day', 'Week', 'Month']" :key="mode">
                 <button
                   @click="setGanttZoom(mode)"
-                  class="px-2.5 py-1.5"
+                  class="px-3 py-2"
                   :class="[
                     idx > 0 ? 'border-l border-slate-300' : '',
                     ganttZoom === mode ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50'
@@ -307,48 +331,71 @@
               </template>
             </div>
 
-            <label x-show="scheduleView === 'table'" class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 px-2 py-1 cursor-pointer">
-              <input type="checkbox" x-model="tableAutoCascade" class="rounded border-slate-400 text-[#0f4c81]" />
-              <span>Geser otomatis fase turunan</span>
-            </label>
-
-            <button @click="openNewTaskDrawer()" class="btn-secondary">
+            <button @click="openNewTaskDrawer()" class="btn-primary-lg !py-2">
               Tambah Fase
             </button>
           </div>
         </div>
 
-        <!-- Clean inline legend -->
-        <div class="flex flex-wrap items-center gap-4 text-xs text-slate-700">
-          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-sm bg-[#0f766e]"></span>Selesai</span>
-          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-sm bg-[#0f4c81]"></span>Berjalan</span>
-          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-sm bg-[#b91c1c]"></span>Terlambat</span>
-          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-sm bg-[#d97706]"></span>Terdampak domino</span>
-          <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-2.5 rounded-sm border-2 border-dashed border-[#b45309] bg-amber-500/15"></span>Usulan revisi (menunggu persetujuan)</span>
+        <!-- Quick AI Schedule Adjustment -->
+        <form @submit.prevent="submitAiReadjust()" class="section-surface p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+          <label for="readjust-input" class="text-sm font-semibold text-slate-900 shrink-0">
+            Ubah jadwal cepat:
+          </label>
+          <input
+            id="readjust-input"
+            type="text"
+            x-model="readjustInput"
+            placeholder="Contoh: Tambahkan fase Instalasi Pagar 5 hari setelah Finishing"
+            class="field-input flex-1"
+          />
+          <button
+            type="submit"
+            :disabled="busyAction === 'readjust'"
+            class="btn-primary whitespace-nowrap"
+          >
+            <span x-text="busyAction === 'readjust' ? 'Memproses...' : 'Terapkan'"></span>
+          </button>
+        </form>
+
+        <!-- Legend & Table Auto-Cascade Option -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-4 text-xs text-slate-700">
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-sm bg-[#0f766e]"></span>Selesai</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-sm bg-[#0f4c81]"></span>Berjalan</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-sm bg-[#b91c1c]"></span>Terlambat</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-sm bg-[#d97706]"></span>Terdampak domino</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-2.5 rounded-sm border-2 border-dashed border-[#b45309] bg-amber-500/15"></span>Usulan revisi (klik untuk setujui)</span>
+          </div>
+
+          <label x-show="scheduleView === 'table'" class="inline-flex items-center gap-2 text-sm font-medium text-slate-800 cursor-pointer">
+            <input type="checkbox" x-model="tableAutoCascade" class="w-4 h-4 rounded border-slate-400 text-[#0f4c81]" />
+            <span>Geser otomatis fase turunan</span>
+          </label>
         </div>
 
-        <!-- Gantt Mode -->
+        <!-- Frappe Gantt View -->
         <div x-show="scheduleView === 'gantt'" class="gantt-shell">
-          <div id="gantt-chart" class="min-h-[240px]"></div>
+          <div id="gantt-chart" class="min-h-[300px]"></div>
         </div>
 
-        <!-- Table Inline Edit Mode -->
+        <!-- Table Inline Edit View -->
         <div x-show="scheduleView === 'table'" class="section-surface overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead class="bg-slate-50 text-slate-700 border-b border-slate-200">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead class="bg-slate-50 text-slate-700 border-b border-slate-200 text-xs">
               <tr>
                 <th class="py-3 px-3 font-semibold">No</th>
-                <th class="py-3 px-3 font-semibold min-w-[210px]">Fase Pekerjaan</th>
+                <th class="py-3 px-3 font-semibold min-w-[220px]">Fase Pekerjaan</th>
                 <th class="py-3 px-3 font-semibold">Mulai</th>
                 <th class="py-3 px-3 font-semibold">Durasi (hr)</th>
                 <th class="py-3 px-3 font-semibold">Selesai</th>
                 <th class="py-3 px-3 font-semibold">Progres %</th>
                 <th class="py-3 px-3 font-semibold">Status</th>
-                <th class="py-3 px-3 font-semibold">Penanggung Jawab</th>
+                <th class="py-3 px-3 font-semibold">PIC</th>
                 <th class="py-3 px-3 font-semibold text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-200">
+            <tbody class="divide-y divide-slate-200 text-xs">
               <template x-for="task in (workspace?.tasks || [])" :key="task.id">
                 <tr
                   :class="{
@@ -356,57 +403,54 @@
                     'bg-amber-50/50': task.status !== 'DELAYED' && isTaskImpacted(task.id)
                   }"
                 >
-                  <td class="py-2.5 px-3 font-semibold text-slate-600" x-text="task.phase_order"></td>
-                  <td class="py-2.5 px-3">
-                    <div class="font-semibold text-slate-900" x-text="task.title"></div>
+                  <td class="py-3 px-3 font-semibold text-slate-600" x-text="task.phase_order"></td>
+                  <td class="py-3 px-3">
+                    <div class="font-semibold text-slate-900 text-sm" x-text="task.title"></div>
                     <div
                       x-show="task.ghost_shift_days > 0"
-                      class="text-[11px] font-semibold text-amber-800 mt-0.5"
-                      x-text="`Usulan revisi +${task.ghost_shift_days} hari (${task.ghost_start_date} s.d. ${task.ghost_end_date})`"
+                      class="text-xs font-semibold text-amber-800 mt-0.5"
+                      x-text="`Usulan +${task.ghost_shift_days} hari (${task.ghost_start_date} s.d. ${task.ghost_end_date})`"
                     ></div>
-                    <div x-show="task.depends_on_ids?.length" class="text-[11px] text-slate-600 mt-0.5">
+                    <div x-show="task.depends_on_ids?.length" class="text-xs text-slate-600 mt-0.5">
                       Setelah: <span x-text="task.depends_on_ids.map(id => getTaskTitleById(id)).join(', ')"></span>
                     </div>
                   </td>
-                  <td class="py-2 px-3">
-                    <input type="date" x-model="inlineEdits[task.id].start_date" class="rounded border border-slate-300 px-1.5 py-1 text-xs bg-white text-slate-900" />
+                  <td class="py-2.5 px-3">
+                    <input type="date" x-model="inlineEdits[task.id].start_date" class="field-input-sm !w-36" />
                   </td>
-                  <td class="py-2 px-3">
-                    <input type="number" min="1" max="365" x-model.number="inlineEdits[task.id].duration_days" class="w-16 rounded border border-slate-300 px-2 py-1 text-xs bg-white text-slate-900" />
+                  <td class="py-2.5 px-3">
+                    <input type="number" min="1" max="365" x-model.number="inlineEdits[task.id].duration_days" class="field-input-sm !w-16" />
                   </td>
-                  <td class="py-2 px-3 font-medium text-slate-900 whitespace-nowrap" x-text="task.end_date"></td>
-                  <td class="py-2 px-3">
-                    <input type="number" min="0" max="100" x-model.number="inlineEdits[task.id].progress_pct" class="w-16 rounded border border-slate-300 px-2 py-1 text-xs bg-white text-slate-900" />
+                  <td class="py-2.5 px-3 font-semibold text-slate-900 whitespace-nowrap" x-text="task.end_date"></td>
+                  <td class="py-2.5 px-3">
+                    <input type="number" min="0" max="100" x-model.number="inlineEdits[task.id].progress_pct" class="field-input-sm !w-16" />
                   </td>
-                  <td class="py-2 px-3">
-                    <select x-model="inlineEdits[task.id].status" class="rounded border border-slate-300 px-2 py-1 text-xs bg-white text-slate-900 font-medium">
+                  <td class="py-2.5 px-3">
+                    <select x-model="inlineEdits[task.id].status" class="field-input-sm !w-32 font-medium">
                       <option value="NOT_STARTED">NOT_STARTED</option>
                       <option value="IN_PROGRESS">IN_PROGRESS</option>
                       <option value="DELAYED">DELAYED</option>
                       <option value="COMPLETED">COMPLETED</option>
                     </select>
                   </td>
-                  <td class="py-2 px-3">
-                    <select x-model="inlineEdits[task.id].stakeholder_id" class="rounded border border-slate-300 px-2 py-1 text-xs bg-white text-slate-900 max-w-[150px]">
+                  <td class="py-2.5 px-3">
+                    <select x-model="inlineEdits[task.id].stakeholder_id" class="field-input-sm !w-36">
                       <option value="">Belum ada</option>
                       <template x-for="st in (workspace?.stakeholders || [])" :key="st.id">
                         <option :value="st.id" x-text="st.name"></option>
                       </template>
                     </select>
                   </td>
-                  <td class="py-2 px-3 text-right whitespace-nowrap">
+                  <td class="py-2.5 px-3 text-right whitespace-nowrap">
                     <div class="inline-flex items-center gap-1.5">
                       <button
                         @click="saveInlineTask(task)"
                         :disabled="busyAction === `task-${task.id}`"
-                        class="btn-primary !py-1 !px-2.5 !text-xs"
+                        class="btn-primary !py-1.5 !px-3 !text-xs"
                       >
                         Simpan
                       </button>
-                      <button
-                        @click="openTaskDrawer(task)"
-                        class="btn-secondary !py-1 !px-2.5 !text-xs"
-                      >
+                      <button @click="openTaskDrawer(task)" class="btn-secondary !py-1.5 !px-3 !text-xs">
                         Detail
                       </button>
                     </div>
@@ -418,18 +462,20 @@
         </div>
       </section>
 
-      <!-- STEP 3: ANTREAN PERSETUJUAN PM (CONTRACT-SAFE APPROVAL GATE) -->
-      <section id="approval-gate-section" class="scroll-mt-20 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
+      <!-- ================================================================== -->
+      <!-- VIEW 3: PERSETUJUAN (Dedicated Contract-Safe Approval Gate)        -->
+      <!-- ================================================================== -->
+      <section x-show="activeTab === 'persetujuan'" id="approval-gate-section" class="space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-slate-200">
           <div>
-            <h2 class="text-lg font-bold text-slate-900">Antrean Persetujuan PM</h2>
-            <p class="text-sm text-slate-600">Perubahan jadwal resmi dan email ke pihak eksternal baru dijalankan setelah disetujui.</p>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900">Antrean Persetujuan PM</h1>
+            <p class="text-sm text-slate-600 mt-1">Setiap revisi jadwal resmi dan email ke pihak eksternal ditahan di sini sampai kamu setujui.</p>
           </div>
-          <div class="inline-flex border border-slate-300 rounded-md overflow-hidden bg-white text-xs font-semibold">
+          <div class="inline-flex border border-slate-300 rounded-md overflow-hidden bg-white text-sm font-semibold">
             <template x-for="(st, idx) in ['PENDING', 'FAILED', 'ALL']" :key="st">
               <button
                 @click="changeApprovalFilter(st)"
-                class="px-3 py-1.5"
+                class="px-3.5 py-2"
                 :class="[
                   idx > 0 ? 'border-l border-slate-300' : '',
                   approvalFilter === st ? 'bg-[#0f4c81] text-white' : 'text-slate-700 hover:bg-slate-50'
@@ -441,24 +487,28 @@
         </div>
 
         <template x-if="approvals.length === 0">
-          <div class="section-surface p-8 text-center text-sm text-slate-600">
-            Tidak ada usulan pada filter ini. Laporkan kendala di bagian atas untuk melihat simulasi revisi jadwal dan draf email.
+          <div class="section-surface p-10 text-center space-y-4">
+            <p class="text-sm text-slate-700">
+              Belum ada usulan pada status ini. Laporkan kendala di halaman Ringkasan untuk menghasilkan simulasi revisi jadwal dan draf email.
+            </p>
+            <button type="button" @click="setActiveTab('ringkasan')" class="btn-primary-lg">
+              Ke Halaman Ringkasan
+            </button>
           </div>
         </template>
 
-        <div class="space-y-4">
+        <div class="space-y-6">
           <template x-for="app in approvals" :key="app.id">
             <div
-              class="section-surface p-5 space-y-4"
+              class="section-surface p-6 space-y-5"
               :class="{
                 '!border-amber-400': app.status === 'PENDING',
                 '!border-red-400': app.status === 'FAILED'
               }"
             >
-              <!-- Card Header -->
-              <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
-                <div class="flex items-center gap-2.5">
-                  <span class="text-sm font-bold text-slate-900" x-text="app.action_type === 'SCHEDULE_RESYNC' ? 'Revisi Jadwal Resmi' : 'Draf Email Eksternal'"></span>
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-200">
+                <div class="flex items-center gap-3">
+                  <h2 class="text-base font-bold text-slate-900" x-text="app.action_type === 'SCHEDULE_RESYNC' ? 'Revisi Jadwal Resmi' : 'Draf Email ke Pihak Eksternal'"></h2>
                   <span
                     class="status-tag"
                     :class="{
@@ -473,36 +523,36 @@
                 <span class="text-xs text-slate-600" x-text="formatTimestamp(app.created_at)"></span>
               </div>
 
-              <div x-show="app.execution_error" class="rounded-md bg-red-50 border border-red-300 px-3.5 py-2.5 text-sm text-red-900">
+              <div x-show="app.execution_error" class="rounded-md bg-red-50 border border-red-300 px-4 py-3 text-sm text-red-900">
                 <strong>Gagal eksekusi:</strong> <span x-text="app.execution_error"></span>
               </div>
 
               <!-- SCHEDULE_RESYNC -->
               <template x-if="app.action_type === 'SCHEDULE_RESYNC'">
-                <div class="space-y-4">
+                <div class="space-y-5">
                   <p x-show="app.incident" class="text-sm text-slate-700">
-                    Pemicu: <strong class="text-slate-900" x-text="app.incident?.task_title"></strong> —
+                    Pemicu kendala: <strong class="text-slate-900" x-text="app.incident?.task_title"></strong> —
                     <span x-text="app.incident?.reason_summary"></span>
-                    (usulan +<span x-text="app.incident?.delay_days"></span> hari).
+                    (usulan awal +<span x-text="app.incident?.delay_days"></span> hari).
                   </p>
 
                   <div class="overflow-x-auto border border-slate-200 rounded-md">
-                    <table class="w-full text-left text-xs">
-                      <thead class="bg-slate-50 text-slate-700 border-b border-slate-200">
+                    <table class="w-full text-left text-sm">
+                      <thead class="bg-slate-50 text-slate-700 border-b border-slate-200 text-xs">
                         <tr>
-                          <th class="py-2.5 px-3 font-semibold">Fase Terdampak</th>
-                          <th class="py-2.5 px-3 font-semibold">Jadwal Saat Ini</th>
-                          <th class="py-2.5 px-3 font-semibold">Usulan Jadwal Baru</th>
-                          <th class="py-2.5 px-3 font-semibold text-right">Pergeseran</th>
+                          <th class="py-3 px-3.5 font-semibold">Fase Terdampak</th>
+                          <th class="py-3 px-3.5 font-semibold">Jadwal Saat Ini</th>
+                          <th class="py-3 px-3.5 font-semibold">Usulan Jadwal Baru</th>
+                          <th class="py-3 px-3.5 font-semibold text-right">Pergeseran</th>
                         </tr>
                       </thead>
-                      <tbody class="divide-y divide-slate-200">
+                      <tbody class="divide-y divide-slate-200 text-xs">
                         <template x-for="item in (app.schedule_items || [])" :key="item.task_id">
                           <tr>
-                            <td class="py-2.5 px-3 font-semibold text-slate-900" x-text="item.task_title"></td>
-                            <td class="py-2.5 px-3 text-slate-600 whitespace-nowrap" x-text="`${item.previous_start_date} s.d. ${item.previous_end_date} (${item.previous_duration_days} hr)`"></td>
-                            <td class="py-2.5 px-3 font-semibold text-slate-900 whitespace-nowrap" x-text="`${item.final_start_date || item.proposed_start_date} s.d. ${item.final_end_date || item.proposed_end_date} (${item.final_duration_days || item.proposed_duration_days} hr)`"></td>
-                            <td class="py-2.5 px-3 text-right font-bold text-red-700" x-text="`+${item.effective_shift_days} hr`"></td>
+                            <td class="py-3 px-3.5 font-semibold text-slate-900 text-sm" x-text="item.task_title"></td>
+                            <td class="py-3 px-3.5 text-slate-600 whitespace-nowrap" x-text="`${item.previous_start_date} s.d. ${item.previous_end_date} (${item.previous_duration_days} hr)`"></td>
+                            <td class="py-3 px-3.5 font-semibold text-slate-900 whitespace-nowrap" x-text="`${item.final_start_date || item.proposed_start_date} s.d. ${item.final_end_date || item.proposed_end_date} (${item.final_duration_days || item.proposed_duration_days} hr)`"></td>
+                            <td class="py-3 px-3.5 text-right font-bold text-red-700 text-sm" x-text="`+${item.effective_shift_days} hari`"></td>
                           </tr>
                         </template>
                       </tbody>
@@ -515,10 +565,10 @@
                     class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center bg-slate-50 border border-slate-200 rounded-md p-4"
                   >
                     <div>
-                      <label class="block text-xs font-semibold text-slate-800 mb-1.5">
-                        Sesuaikan jumlah hari keterlambatan (mis. dengan lembur)
+                      <label class="block text-sm font-semibold text-slate-900 mb-1.5">
+                        Sesuaikan hari keterlambatan (mis. dengan lembur)
                       </label>
-                      <div class="flex items-center gap-2">
+                      <div class="flex items-center gap-2.5">
                         <input
                           type="number"
                           min="0"
@@ -526,15 +576,15 @@
                           x-model.number="approvalEdits[app.id].edited_delay_days"
                           class="field-input !w-24 font-bold"
                         />
-                        <span class="text-xs text-slate-600" x-text="`hari x ${formatRupiah(app.daily_operational_cost)}`"></span>
+                        <span class="text-sm text-slate-700" x-text="`hari x ${formatRupiah(app.daily_operational_cost)}`"></span>
                       </div>
                     </div>
                     <div class="sm:text-right">
-                      <div class="text-xs font-medium text-slate-600">Estimasi dampak biaya</div>
-                      <div class="text-xl font-bold text-slate-900 mt-0.5" x-text="formatRupiah(computeLiveScheduleCost(app))"></div>
+                      <div class="text-sm text-slate-600">Estimasi dampak biaya</div>
+                      <div class="text-2xl font-bold text-slate-900 mt-0.5" x-text="formatRupiah(computeLiveScheduleCost(app))"></div>
                       <div
                         x-show="computeLiveCostDelta(app) > 0"
-                        class="text-xs font-semibold text-teal-800"
+                        class="text-sm font-semibold text-teal-800 mt-0.5"
                         x-text="`Hemat ${formatRupiah(computeLiveCostDelta(app))} dari usulan awal`"
                       ></div>
                     </div>
@@ -547,12 +597,12 @@
                       placeholder="Catatan keputusan PM (opsional)"
                       class="field-input"
                     />
-                    <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-3 pt-1">
                       <button
                         x-show="!isScheduleEdited(app)"
                         @click="submitApprovalDecision(app, 'APPROVE')"
                         :disabled="submittingApprovals[app.id]"
-                        class="btn-primary"
+                        class="btn-primary-lg"
                       >
                         <span x-text="submittingApprovals[app.id] ? 'Memproses...' : 'Setujui & Perbarui Jadwal'"></span>
                       </button>
@@ -560,7 +610,7 @@
                         x-show="isScheduleEdited(app)"
                         @click="submitApprovalDecision(app, 'EDIT_APPROVE')"
                         :disabled="submittingApprovals[app.id]"
-                        class="btn-primary"
+                        class="btn-primary-lg"
                       >
                         <span x-text="submittingApprovals[app.id] ? 'Menghitung ulang...' : 'Simpan Perubahan & Setujui'"></span>
                       </button>
@@ -569,7 +619,7 @@
                         :disabled="submittingApprovals[app.id]"
                         class="btn-danger-outline"
                       >
-                        Tolak
+                        Tolak Usulan
                       </button>
                     </div>
                   </div>
@@ -578,17 +628,17 @@
 
               <!-- EXTERNAL_EMAIL -->
               <template x-if="app.action_type === 'EXTERNAL_EMAIL' && app.email_draft">
-                <div class="space-y-3">
-                  <div class="flex flex-wrap justify-between gap-2 text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-md px-3.5 py-2">
+                <div class="space-y-4">
+                  <div class="flex flex-wrap justify-between gap-2 text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-md px-4 py-2.5">
                     <div>
                       Kepada: <strong class="text-slate-900" x-text="app.email_draft.stakeholder_name"></strong>
                       <span class="text-slate-600" x-text="`(${app.email_draft.stakeholder_role || 'Eksternal'})`"></span>
                     </div>
-                    <div class="font-mono-code text-xs text-slate-800" x-text="app.email_draft.stakeholder_email"></div>
+                    <div class="font-mono-code text-xs text-slate-900" x-text="app.email_draft.stakeholder_email"></div>
                   </div>
 
                   <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Subjek Email</label>
+                    <label class="block text-sm font-semibold text-slate-800 mb-1">Subjek Email</label>
                     <input
                       type="text"
                       x-model="approvalEdits[app.id].edited_subject"
@@ -598,27 +648,27 @@
                   </div>
 
                   <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Isi Email</label>
+                    <label class="block text-sm font-semibold text-slate-800 mb-1">Isi Email</label>
                     <textarea
-                      rows="6"
+                      rows="7"
                       x-model="approvalEdits[app.id].edited_body"
                       :disabled="!(app.status === 'PENDING' || app.status === 'FAILED')"
                       class="field-input leading-relaxed"
                     ></textarea>
                   </div>
 
-                  <div x-show="app.email_draft.external_message_id" class="text-xs font-medium text-teal-800">
-                    Terkirim. Message ID: <span class="font-mono-code" x-text="app.email_draft.external_message_id"></span>
+                  <div x-show="app.email_draft.external_message_id" class="text-sm font-medium text-teal-800">
+                    Email terkirim. Message ID: <span class="font-mono-code text-xs" x-text="app.email_draft.external_message_id"></span>
                   </div>
 
-                  <div x-show="app.status === 'PENDING' || app.status === 'FAILED'" class="flex flex-wrap items-center gap-2 pt-1">
+                  <div x-show="app.status === 'PENDING' || app.status === 'FAILED'" class="flex flex-wrap items-center gap-3 pt-1">
                     <button
                       @click="submitApprovalDecision(app, isEmailEdited(app) ? 'EDIT_APPROVE' : 'APPROVE')"
                       :disabled="submittingApprovals[app.id]"
-                      class="btn-primary"
+                      class="btn-primary-lg"
                     >
                       <span
-                        x-text="submittingApprovals[app.id] ? 'Mengirim...' : (app.status === 'FAILED' ? 'Coba Kirim Ulang' : (isEmailEdited(app) ? 'Simpan Perubahan & Kirim' : 'Setujui & Kirim Email'))"
+                        x-text="submittingApprovals[app.id] ? 'Mengirim Email...' : (app.status === 'FAILED' ? 'Coba Kirim Ulang' : (isEmailEdited(app) ? 'Simpan Perubahan & Kirim Email' : 'Setujui & Kirim Email'))"
                       ></span>
                     </button>
                     <button
@@ -626,7 +676,7 @@
                       :disabled="submittingApprovals[app.id]"
                       class="btn-danger-outline"
                     >
-                      Tolak
+                      Tolak Usulan
                     </button>
                   </div>
                 </div>
@@ -636,80 +686,216 @@
         </div>
       </section>
 
-      <!-- STEP 4: LAPORAN EKSEKUTIF (+ OWNER LINK) & LOG EKSEKUSI AGEN -->
-      <section id="laporan" class="scroll-mt-20 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <!-- Executive Status Report + Single Location for Owner Link -->
-        <div class="lg:col-span-6 section-surface p-5 space-y-4">
-          <div class="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 class="text-lg font-bold text-slate-900">Laporan Eksekutif &amp; Link Owner</h2>
-              <p class="text-sm text-slate-600">Ringkasan terbaru tersinkron ke halaman publik read-only untuk pemilik proyek.</p>
-            </div>
-            <button
-              @click="generateExecutiveReport()"
-              :disabled="busyAction === 'generate-report'"
-              class="btn-primary whitespace-nowrap"
+      <!-- ================================================================== -->
+      <!-- VIEW 4: TIM & KANAL (Clear Classification per User Group)          -->
+      <!-- ================================================================== -->
+      <section x-show="activeTab === 'tim'" class="space-y-8">
+        <div class="pb-5 border-b border-slate-200">
+          <h1 class="text-2xl font-bold tracking-tight text-slate-900">Tim, Pihak Terkait &amp; Kanal Komunikasi</h1>
+          <p class="text-sm text-slate-600 mt-1">
+            Setiap peran menerima informasi lewat kanalnya masing-masing tanpa perlu membuat akun.
+          </p>
+        </div>
+
+        <!-- Group 1: Pemilik Proyek (Owner - Read-Only Link) -->
+        <div class="section-surface p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div class="space-y-1">
+            <h2 class="text-base font-bold text-slate-900">Pemilik Proyek (Owner) — Portal Read-Only</h2>
+            <p class="text-sm text-slate-600">
+              Bagikan tautan ini ke owner untuk memantau progres dan laporan terbaru tanpa login. Email dan ID Telegram tim otomatis disembunyikan.
+            </p>
+            <div class="font-mono-code text-xs text-slate-700 pt-1 break-all" x-text="`${window.location.origin}/owner/${workspace?.project?.public_share_token || ''}`"></div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <a
+              :href="`/owner/${workspace?.project?.public_share_token}`"
+              target="_blank"
+              rel="noopener"
+              class="btn-primary-lg"
             >
-              <span x-text="busyAction === 'generate-report' ? 'Menyusun...' : 'Buat Laporan'"></span>
+              Buka Halaman Owner
+            </a>
+            <button type="button" @click="copyPublicOwnerLink()" class="btn-secondary">Salin Tautan</button>
+            <button type="button" @click="rotatePublicToken()" :disabled="busyAction === 'rotate-token'" class="btn-secondary">
+              Ganti Token
             </button>
           </div>
+        </div>
 
-          <div
-            x-show="workspace?.latest_status_report"
-            class="flex items-center gap-2 text-xs text-slate-600"
-          >
-            <span
-              class="status-tag bg-slate-100 text-slate-800"
-              x-text="workspace?.latest_status_report?.generated_by === 'AI_AGENT' ? 'AI Agent' : 'Template Deterministik'"
-            ></span>
-            <span x-text="`Diperbarui ${formatTimestamp(workspace?.latest_status_report?.created_at)}`"></span>
+        <!-- Group 2 & 3: Internal (Telegram) & External (Email) Side by Side -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+          <!-- Internal Team (Telegram) -->
+          <div class="section-surface p-6 space-y-4">
+            <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-slate-200">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Tim Internal (Telegram)</h2>
+                <p class="text-sm text-slate-600">Menerima pengingat otomatis segera setelah kendala terdeteksi.</p>
+              </div>
+              <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer pt-0.5">
+                <input
+                  type="checkbox"
+                  x-model="settingsForm.auto_internal_alert"
+                  @change="saveProjectSettings()"
+                  class="w-4 h-4 rounded border-slate-400 text-[#0f4c81]"
+                />
+                <span>Kirim otomatis</span>
+              </label>
+            </div>
+
+            <template x-if="internalStakeholders.length === 0">
+              <p class="text-sm text-slate-600 py-4">Belum ada kontak internal.</p>
+            </template>
+
+            <div class="divide-y divide-slate-200">
+              <template x-for="st in internalStakeholders" :key="st.id">
+                <div class="py-3.5 flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="font-semibold text-slate-900 text-sm" x-text="st.name"></div>
+                    <div class="text-xs text-slate-600" x-text="st.role_title"></div>
+                    <div class="font-mono-code text-xs text-slate-700 mt-0.5" x-text="st.telegram_chat_id ? `Telegram ID: ${st.telegram_chat_id}` : st.email"></div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button @click="editStakeholder(st)" class="btn-secondary !py-1.5 !px-3 !text-xs">Edit</button>
+                    <button @click="deleteStakeholderById(st)" class="btn-danger-outline !py-1.5 !px-3 !text-xs">Hapus</button>
+                  </div>
+                </div>
+              </template>
+            </div>
           </div>
 
-          <div
-            class="report-prose border-t border-slate-200 pt-3 max-h-80 overflow-y-auto"
-            x-html="renderSafeMarkdown(workspace?.latest_status_report?.summary_markdown)"
-          ></div>
+          <!-- External Contractors / Suppliers (Email) -->
+          <div class="section-surface p-6 space-y-4">
+            <div class="pb-3 border-b border-slate-200">
+              <h2 class="text-base font-bold text-slate-900">Subkontraktor &amp; Pemasok (Email)</h2>
+              <p class="text-sm text-slate-600">Menerima email penyesuaian jadwal resmi hanya setelah PM menekan Setujui.</p>
+            </div>
 
-          <div
-            x-show="workspace?.project?.public_share_token"
-            class="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2"
-          >
-            <span class="text-xs text-slate-600">Tautan owner (tanpa login &amp; tanpa kontak pribadi):</span>
-            <div class="flex items-center gap-2">
-              <button @click="copyPublicOwnerLink()" class="btn-secondary !py-1.5 !text-xs">Salin Tautan</button>
-              <a
-                :href="`/owner/${workspace?.project?.public_share_token}`"
-                target="_blank"
-                rel="noopener"
-                class="btn-secondary !py-1.5 !text-xs"
-              >
-                Buka Halaman Owner
-              </a>
+            <template x-if="externalStakeholders.length === 0">
+              <p class="text-sm text-slate-600 py-4">Belum ada kontak eksternal.</p>
+            </template>
+
+            <div class="divide-y divide-slate-200">
+              <template x-for="st in externalStakeholders" :key="st.id">
+                <div class="py-3.5 flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="font-semibold text-slate-900 text-sm" x-text="st.name"></div>
+                    <div class="text-xs text-slate-600" x-text="st.role_title"></div>
+                    <div class="font-mono-code text-xs text-slate-700 mt-0.5 truncate" x-text="st.email || '-'"></div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button @click="editStakeholder(st)" class="btn-secondary !py-1.5 !px-3 !text-xs">Edit</button>
+                    <button @click="deleteStakeholderById(st)" class="btn-danger-outline !py-1.5 !px-3 !text-xs">Hapus</button>
+                  </div>
+                </div>
+              </template>
             </div>
           </div>
         </div>
 
-        <!-- Agent Execution Trace Accordion -->
-        <div class="lg:col-span-6 section-surface p-5 space-y-4">
-          <div class="flex items-start justify-between gap-3">
+        <!-- Inline Add / Edit Stakeholder Form -->
+        <form @submit.prevent="saveStakeholder()" class="section-surface p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-slate-900" x-text="stakeholderForm.id ? 'Edit Kontak Pihak Terkait' : 'Tambah Kontak Baru'"></h2>
+            <button type="button" x-show="stakeholderForm.id" @click="resetStakeholderForm()" class="text-sm font-semibold text-[#0f4c81] hover:underline">
+              Batal Edit
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <h2 class="text-lg font-bold text-slate-900">Log Eksekusi Agen</h2>
-              <p class="text-sm text-slate-600">Klik baris log untuk memeriksa JSON payload asli (kontak &amp; token disamarkan).</p>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Nama / Perusahaan</label>
+              <input type="text" required x-model="stakeholderForm.name" placeholder="Contoh: CV Karya Bata" class="field-input" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Kategori</label>
+              <select x-model="stakeholderForm.category" class="field-input">
+                <option value="INTERNAL">INTERNAL (Telegram)</option>
+                <option value="EXTERNAL">EXTERNAL (Email)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Peran</label>
+              <input type="text" required x-model="stakeholderForm.role_title" placeholder="Contoh: Subkon Dinding" class="field-input" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Alamat Email (wajib untuk EXTERNAL)</label>
+              <input type="email" x-model="stakeholderForm.email" placeholder="nama@domain.com" class="field-input" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Telegram Chat ID (untuk INTERNAL)</label>
+              <input type="text" x-model="stakeholderForm.telegram_chat_id" placeholder="Contoh: 9244087366" class="field-input" />
+            </div>
+          </div>
+
+          <div class="flex justify-end">
+            <button type="submit" :disabled="busyAction === 'save-stakeholder'" class="btn-primary-lg">
+              <span x-text="stakeholderForm.id ? 'Simpan Perubahan Kontak' : 'Tambah Kontak'"></span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- VIEW 5: LAPORAN & LOG (Executive Report + Agent Trace Accordion)   -->
+      <!-- ================================================================== -->
+      <section x-show="activeTab === 'laporan'" class="space-y-8">
+        <div class="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-slate-200">
+          <div>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900">Laporan Status &amp; Log Eksekusi</h1>
+            <p class="text-sm text-slate-600 mt-1">Susun ringkasan eksekutif terbaru dan audit setiap langkah pemanggilan alat agen.</p>
+          </div>
+          <button
+            @click="generateExecutiveReport()"
+            :disabled="busyAction === 'generate-report'"
+            class="btn-primary-lg"
+          >
+            <span x-text="busyAction === 'generate-report' ? 'Menyusun Laporan...' : 'Buat Laporan Terbaru'"></span>
+          </button>
+        </div>
+
+        <!-- Executive Report -->
+        <div class="section-surface p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
+            <h2 class="text-base font-bold text-slate-900">Ringkasan Eksekutif</h2>
+            <div x-show="workspace?.latest_status_report" class="flex items-center gap-2 text-xs text-slate-600">
+              <span
+                class="status-tag bg-slate-100 text-slate-800"
+                x-text="workspace?.latest_status_report?.generated_by === 'AI_AGENT' ? 'AI Agent' : 'Template Deterministik'"
+              ></span>
+              <span x-text="formatTimestamp(workspace?.latest_status_report?.created_at)"></span>
+            </div>
+          </div>
+
+          <div
+            class="report-prose"
+            x-html="renderSafeMarkdown(workspace?.latest_status_report?.summary_markdown)"
+          ></div>
+        </div>
+
+        <!-- Agent Execution Trace -->
+        <div class="section-surface p-6 space-y-4">
+          <div class="flex items-center justify-between gap-3 pb-3 border-b border-slate-200">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Log Eksekusi Agen</h2>
+              <p class="text-sm text-slate-600">Klik baris log untuk melihat JSON payload asli yang telah disamarkan dari data sensitif.</p>
             </div>
             <span class="status-tag bg-slate-100 text-slate-800" x-text="`${agentLogs.length} log`"></span>
           </div>
 
-          <div class="divide-y divide-slate-200 border-t border-slate-200 max-h-[420px] overflow-y-auto">
+          <div class="divide-y divide-slate-200">
             <template x-if="agentLogs.length === 0">
               <div class="text-sm text-slate-600 text-center py-8">Belum ada log eksekusi.</div>
             </template>
 
             <template x-for="log in agentLogs" :key="log.id">
-              <div class="py-3">
+              <div class="py-3.5">
                 <button
                   type="button"
                   @click="toggleLogPayload(log.id)"
-                  class="w-full text-left flex items-start justify-between gap-3 hover:opacity-80"
+                  class="w-full text-left flex items-start justify-between gap-4 hover:opacity-80"
                 >
                   <div class="min-w-0 space-y-1">
                     <div class="flex flex-wrap items-center gap-2">
@@ -730,21 +916,21 @@
                   </div>
                   <div class="text-right shrink-0 space-y-1">
                     <div class="text-xs text-slate-600" x-text="formatTimestamp(log.created_at)"></div>
-                    <div class="text-xs font-semibold text-[#0f4c81]" x-text="expandedLogIds[log.id] ? 'Tutup' : 'JSON'"></div>
+                    <div class="text-xs font-semibold text-[#0f4c81]" x-text="expandedLogIds[log.id] ? 'Tutup' : 'Lihat JSON'"></div>
                   </div>
                 </button>
 
                 <div
                   x-show="expandedLogIds[log.id]"
-                  class="mt-2.5 rounded-md bg-slate-900 text-slate-100 p-3 overflow-x-auto"
+                  class="mt-3 rounded-md bg-slate-900 text-slate-100 p-4 overflow-x-auto"
                 >
-                  <pre class="font-mono-code text-[11px] leading-relaxed" x-text="JSON.stringify(log.payload_json, null, 2)"></pre>
+                  <pre class="font-mono-code text-xs leading-relaxed" x-text="JSON.stringify(log.payload_json, null, 2)"></pre>
                 </div>
               </div>
             </template>
           </div>
 
-          <div x-show="logsHasMore" class="pt-2 text-center">
+          <div x-show="logsHasMore" class="pt-3 text-center">
             <button
               @click="loadMoreLogs()"
               :disabled="busyAction === 'load-logs'"
@@ -766,7 +952,7 @@
     @keydown.escape.window="taskDrawerOpen = false"
   >
     <div class="bg-white w-full max-w-md h-full border-l border-slate-200 flex flex-col">
-      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
         <div>
           <h3 class="text-base font-bold text-slate-900" x-text="taskDrawerMode === 'create' ? 'Tambah Fase Pekerjaan' : 'Edit Fase Pekerjaan'"></h3>
           <p class="text-xs text-slate-600" x-show="taskDrawerMode === 'edit'" x-text="`Versi data: v${taskForm.version}`"></p>
@@ -774,7 +960,7 @@
         <button @click="taskDrawerOpen = false" class="text-sm font-semibold text-slate-600 hover:text-slate-900 px-2 py-1">Tutup</button>
       </div>
 
-      <form @submit.prevent="saveTaskDrawer()" class="flex-1 overflow-y-auto p-5 space-y-4 text-sm">
+      <form @submit.prevent="saveTaskDrawer()" class="flex-1 overflow-y-auto p-6 space-y-4 text-sm">
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Fase</label>
           <input type="text" required x-model="taskForm.title" class="field-input" />
@@ -857,7 +1043,7 @@
           <div class="ml-auto flex gap-2">
             <button type="button" @click="taskDrawerOpen = false" class="btn-secondary">Batal</button>
             <button type="submit" :disabled="busyAction === 'save-drawer'" class="btn-primary">
-              <span x-text="busyAction === 'save-drawer' ? 'Menyimpan...' : 'Simpan'"></span>
+              <span x-text="busyAction === 'save-drawer' ? 'Menyimpan...' : 'Simpan Fase'"></span>
             </button>
           </div>
         </div>
@@ -865,7 +1051,7 @@
     </div>
   </div>
 
-  <!-- Modal: Proyek Baru (AI WBS Generator / Manual) -->
+  <!-- Modal: Buat Proyek Baru (AI WBS / Manual) -->
   <div
     x-show="initModalOpen"
     x-cloak
@@ -873,7 +1059,7 @@
     @keydown.escape.window="initModalOpen = false"
   >
     <div class="bg-white rounded-md border border-slate-200 max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
         <div>
           <h3 class="text-base font-bold text-slate-900">Buat Proyek Baru</h3>
           <p class="text-xs text-slate-600">Susun jadwal fase kerja berantai otomatis dengan AI atau mulai dari proyek kosong.</p>
@@ -881,7 +1067,7 @@
         <button @click="initModalOpen = false" class="text-sm font-semibold text-slate-600 hover:text-slate-900 px-2 py-1">Tutup</button>
       </div>
 
-      <div class="p-5 overflow-y-auto space-y-4 text-sm">
+      <div class="p-6 overflow-y-auto space-y-4 text-sm">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Tipe Proyek</label>
@@ -937,71 +1123,52 @@
           </div>
           <template x-for="(st, idx) in initForm.stakeholders" :key="idx">
             <div class="grid grid-cols-12 gap-2 items-center text-xs">
-              <input type="text" x-model="st.name" placeholder="Nama" class="col-span-3 field-input !py-1.5 !text-xs" />
-              <select x-model="st.category" class="col-span-2 field-input !py-1.5 !text-xs">
+              <input type="text" x-model="st.name" placeholder="Nama" class="col-span-3 field-input-sm" />
+              <select x-model="st.category" class="col-span-2 field-input-sm">
                 <option value="INTERNAL">INTERNAL</option>
                 <option value="EXTERNAL">EXTERNAL</option>
               </select>
-              <input type="text" x-model="st.role_title" placeholder="Peran" class="col-span-3 field-input !py-1.5 !text-xs" />
-              <input type="text" x-show="st.category === 'EXTERNAL'" x-model="st.email" placeholder="email@domain.com" class="col-span-3 field-input !py-1.5 !text-xs" />
-              <input type="text" x-show="st.category === 'INTERNAL'" x-model="st.telegram_chat_id" placeholder="Telegram Chat ID" class="col-span-3 field-input !py-1.5 !text-xs" />
+              <input type="text" x-model="st.role_title" placeholder="Peran" class="col-span-3 field-input-sm" />
+              <input type="text" x-show="st.category === 'EXTERNAL'" x-model="st.email" placeholder="email@domain.com" class="col-span-3 field-input-sm" />
+              <input type="text" x-show="st.category === 'INTERNAL'" x-model="st.telegram_chat_id" placeholder="Telegram Chat ID" class="col-span-3 field-input-sm" />
               <button type="button" @click="removeInitStakeholderRow(idx)" class="col-span-1 text-red-700 font-semibold text-xs">Hapus</button>
             </div>
           </template>
         </div>
       </div>
 
-      <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap justify-end gap-2">
+      <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex flex-wrap justify-end gap-2.5">
         <button type="button" @click="initModalOpen = false" class="btn-secondary">Batal</button>
         <button type="button" @click="submitNewProject(false)" :disabled="busyAction !== ''" class="btn-secondary">Buat Proyek Kosong</button>
-        <button type="button" @click="submitNewProject(true)" :disabled="busyAction !== ''" class="btn-primary">
+        <button type="button" @click="submitNewProject(true)" :disabled="busyAction !== ''" class="btn-primary-lg">
           <span x-text="busyAction === 'init-ai' ? 'Menyusun Jadwal...' : 'Susun Jadwal Otomatis'"></span>
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Modal: Pengaturan Proyek & Manajemen Stakeholder -->
+  <!-- Modal: Pengaturan Parameter Proyek (Ringkas — Kontak sudah di Tab Tim & Kanal) -->
   <div
     x-show="settingsModalOpen"
     x-cloak
     class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45"
     @keydown.escape.window="settingsModalOpen = false"
   >
-    <div class="bg-white rounded-md border border-slate-200 max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-        <div class="flex items-center gap-4">
-          <h3 class="text-base font-bold text-slate-900">Pengaturan Proyek</h3>
-          <div class="inline-flex border border-slate-300 rounded-md overflow-hidden text-xs font-semibold">
-            <button
-              @click="settingsTab = 'general'"
-              class="px-3 py-1"
-              :class="settingsTab === 'general' ? 'bg-[#0f4c81] text-white' : 'text-slate-700 hover:bg-slate-50'"
-            >
-              Parameter
-            </button>
-            <button
-              @click="settingsTab = 'stakeholders'"
-              class="px-3 py-1 border-l border-slate-300"
-              :class="settingsTab === 'stakeholders' ? 'bg-[#0f4c81] text-white' : 'text-slate-700 hover:bg-slate-50'"
-            >
-              Kontak (<span x-text="workspace?.stakeholders?.length ?? 0"></span>)
-            </button>
-          </div>
-        </div>
+    <div class="bg-white rounded-md border border-slate-200 max-w-lg w-full overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Pengaturan Parameter Proyek</h3>
         <button @click="settingsModalOpen = false" class="text-sm font-semibold text-slate-600 hover:text-slate-900 px-2 py-1">Tutup</button>
       </div>
 
-      <div x-show="settingsTab === 'general'" class="p-5 overflow-y-auto space-y-4 text-sm">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Proyek</label>
-            <input type="text" x-model="settingsForm.name" class="field-input" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Spesifikasi Unit</label>
-            <input type="text" x-model="settingsForm.unit_spec" class="field-input" />
-          </div>
+      <form @submit.prevent="saveProjectSettings(); settingsModalOpen = false" class="p-6 space-y-4 text-sm">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Proyek</label>
+          <input type="text" required x-model="settingsForm.name" class="field-input" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Spesifikasi Unit</label>
+          <input type="text" required x-model="settingsForm.unit_spec" class="field-input" />
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1017,81 +1184,16 @@
 
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Khusus Lapangan</label>
-          <textarea rows="2" x-model="settingsForm.special_constraints" class="field-input"></textarea>
+          <textarea rows="3" x-model="settingsForm.special_constraints" class="field-input"></textarea>
         </div>
 
-        <label class="flex items-center justify-between border border-slate-200 bg-slate-50 rounded-md px-4 py-3 cursor-pointer">
-          <div>
-            <div class="text-xs font-semibold text-slate-900">Pengingat Internal Otomatis (Telegram)</div>
-            <div class="text-xs text-slate-600">Kirim pesan ke pengawas saat kendala lapangan terdeteksi.</div>
-          </div>
-          <input type="checkbox" x-model="settingsForm.auto_internal_alert" class="w-4 h-4 rounded border-slate-400 text-[#0f4c81]" />
-        </label>
-
-        <div class="border border-slate-200 rounded-md p-3.5 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <div class="text-xs font-semibold text-slate-900">Token Tautan Owner</div>
-            <div class="font-mono-code text-xs text-slate-600" x-text="workspace?.project?.public_share_token"></div>
-          </div>
-          <button type="button" @click="rotatePublicToken()" :disabled="busyAction === 'rotate-token'" class="btn-secondary">
-            Ganti Token
-          </button>
-        </div>
-
-        <div class="flex justify-end pt-2">
-          <button @click="saveProjectSettings()" :disabled="busyAction === 'save-settings'" class="btn-primary">
+        <div class="pt-3 border-t border-slate-200 flex justify-end gap-2.5">
+          <button type="button" @click="settingsModalOpen = false" class="btn-secondary">Batal</button>
+          <button type="submit" :disabled="busyAction === 'save-settings'" class="btn-primary-lg">
             <span x-text="busyAction === 'save-settings' ? 'Menyimpan...' : 'Simpan Pengaturan'"></span>
           </button>
         </div>
-      </div>
-
-      <div x-show="settingsTab === 'stakeholders'" class="p-5 overflow-y-auto space-y-4 text-sm">
-        <div class="divide-y divide-slate-200 border border-slate-200 rounded-md">
-          <template x-for="st in (workspace?.stakeholders || [])" :key="st.id">
-            <div class="p-3.5 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <div class="flex items-center gap-2 text-xs">
-                  <strong class="text-slate-900 text-sm" x-text="st.name"></strong>
-                  <span class="status-tag bg-slate-100 text-slate-800" x-text="st.category"></span>
-                  <span class="text-slate-600" x-text="st.role_title"></span>
-                </div>
-                <div class="font-mono-code text-xs text-slate-600 mt-0.5">
-                  <span x-show="st.email" x-text="st.email"></span>
-                  <span x-show="st.telegram_chat_id" x-text="`Telegram: ${st.telegram_chat_id}`"></span>
-                </div>
-              </div>
-              <div class="flex items-center gap-1.5">
-                <button @click="editStakeholder(st)" class="btn-secondary !py-1 !px-2.5 !text-xs">Edit</button>
-                <button @click="deleteStakeholderById(st)" class="btn-danger-outline !py-1 !px-2.5 !text-xs">Hapus</button>
-              </div>
-            </div>
-          </template>
-        </div>
-
-        <form @submit.prevent="saveStakeholder()" class="border border-slate-200 bg-slate-50 rounded-md p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <h4 class="text-xs font-bold text-slate-900" x-text="stakeholderForm.id ? 'Edit Kontak' : 'Tambah Kontak Baru'"></h4>
-            <button type="button" x-show="stakeholderForm.id" @click="resetStakeholderForm()" class="text-xs font-semibold text-[#0f4c81] hover:underline">Batal Edit</button>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <input type="text" required x-model="stakeholderForm.name" placeholder="Nama / Perusahaan" class="field-input !text-xs" />
-            <select x-model="stakeholderForm.category" class="field-input !text-xs">
-              <option value="INTERNAL">INTERNAL (Telegram)</option>
-              <option value="EXTERNAL">EXTERNAL (Email)</option>
-            </select>
-            <input type="text" required x-model="stakeholderForm.role_title" placeholder="Peran" class="field-input !text-xs" />
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <input type="email" x-model="stakeholderForm.email" placeholder="Email (wajib utk EXTERNAL)" class="field-input !text-xs" />
-            <input type="text" x-model="stakeholderForm.telegram_chat_id" placeholder="Telegram Chat ID (utk INTERNAL)" class="field-input !text-xs" />
-          </div>
-          <div class="flex justify-end">
-            <button type="submit" :disabled="busyAction === 'save-stakeholder'" class="btn-primary">
-              <span x-text="stakeholderForm.id ? 'Simpan Kontak' : 'Tambah Kontak'"></span>
-            </button>
-          </div>
-        </form>
-      </div>
+      </form>
     </div>
   </div>
 </body>

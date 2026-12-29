@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Laporan Proyek Owner — Civil2PM</title>
+  <title>Portal Owner — Civil2PM</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -24,19 +24,19 @@
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.3/dist/cdn.min.js"></script>
 </head>
 <body class="min-h-screen" x-data="civil2pmOwner()" x-init="init()">
-  <header class="bg-white border-b border-slate-200">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+  <header class="sticky top-0 z-30 bg-white border-b border-slate-200">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
       <div class="flex items-center gap-3">
         <span class="text-base font-bold tracking-tight text-slate-900">Civil2PM</span>
-        <span class="status-tag bg-slate-100 text-slate-800">Laporan Owner (Read-Only)</span>
+        <span class="status-tag bg-slate-100 text-slate-800">Portal Owner</span>
       </div>
-      <a href="/" class="text-sm font-medium text-[#0f4c81] hover:underline">Buka Workspace PM</a>
+      <a href="/" class="btn-secondary">Buka Workspace PM</a>
     </div>
   </header>
 
   <main class="max-w-5xl mx-auto px-4 sm:px-6 py-8" x-cloak>
     <template x-if="loading">
-      <div class="py-16 text-center text-sm text-slate-600">Memuat laporan proyek...</div>
+      <div class="py-20 text-center text-sm text-slate-600">Memuat laporan proyek...</div>
     </template>
 
     <template x-if="!loading && errorMessage">
@@ -47,12 +47,12 @@
     </template>
 
     <div x-show="!loading && data" class="space-y-8">
-      <!-- Project Summary Header -->
+      <!-- Project Summary -->
       <section class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center pb-6 border-b border-slate-200">
-        <div class="md:col-span-8 space-y-4">
+        <div class="md:col-span-8 space-y-5">
           <div>
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900" x-text="data?.project?.name"></h1>
-            <p class="text-sm text-slate-600 mt-1">
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900" x-text="data?.project?.name"></h1>
+            <p class="text-sm text-slate-700 mt-1">
               <span x-text="data?.project?.project_type_label"></span>
               <span class="mx-2 text-slate-300">|</span>
               <span x-text="data?.project?.unit_spec"></span>
@@ -61,7 +61,7 @@
 
           <div class="section-surface grid grid-cols-3 divide-x divide-slate-200 text-sm">
             <div class="p-4">
-              <div class="text-xs text-slate-600">Mulai</div>
+              <div class="text-xs text-slate-600">Mulai Proyek</div>
               <div class="font-bold text-slate-900 mt-1" x-text="data?.project?.start_date || '-'"></div>
             </div>
             <div class="p-4">
@@ -80,14 +80,14 @@
         </div>
 
         <div class="md:col-span-4">
-          <div id="owner-donut-chart" class="min-h-[205px]"></div>
+          <div id="owner-donut-chart" class="min-h-[210px]"></div>
         </div>
       </section>
 
-      <!-- Executive Report -->
-      <section class="section-surface p-5 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
-          <h2 class="text-lg font-bold text-slate-900">Ringkasan Eksekutif Terbaru</h2>
+      <!-- Executive Status Report -->
+      <section class="section-surface p-6 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
+          <h2 class="text-base font-bold text-slate-900">Ringkasan Eksekutif Terbaru</h2>
           <span
             x-show="data?.latest_status_report"
             class="text-xs text-slate-600"
@@ -100,29 +100,29 @@
         ></div>
       </section>
 
-      <!-- Read-only Schedule Table -->
+      <!-- Read-Only Milestone Table -->
       <section class="space-y-3">
-        <h2 class="text-lg font-bold text-slate-900">Jadwal &amp; Progres Fase Pekerjaan</h2>
+        <h2 class="text-base font-bold text-slate-900">Jadwal &amp; Progres Fase Pekerjaan</h2>
         <div class="section-surface overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead class="bg-slate-50 text-slate-700 border-b border-slate-200">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead class="bg-slate-50 text-slate-700 border-b border-slate-200 text-xs">
               <tr>
-                <th class="py-3 px-3 font-semibold">No</th>
-                <th class="py-3 px-3 font-semibold">Fase Pekerjaan</th>
-                <th class="py-3 px-3 font-semibold">Jadwal</th>
-                <th class="py-3 px-3 font-semibold">PIC</th>
-                <th class="py-3 px-3 font-semibold">Progres</th>
-                <th class="py-3 px-3 font-semibold">Status</th>
+                <th class="py-3 px-3.5 font-semibold">No</th>
+                <th class="py-3 px-3.5 font-semibold">Fase Pekerjaan</th>
+                <th class="py-3 px-3.5 font-semibold">Jadwal</th>
+                <th class="py-3 px-3.5 font-semibold">PIC</th>
+                <th class="py-3 px-3.5 font-semibold">Progres</th>
+                <th class="py-3 px-3.5 font-semibold">Status</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-200">
+            <tbody class="divide-y divide-slate-200 text-xs">
               <template x-for="t in (data?.tasks || [])" :key="t.id">
                 <tr>
-                  <td class="py-2.5 px-3 font-semibold text-slate-600" x-text="t.phase_order"></td>
-                  <td class="py-2.5 px-3 font-semibold text-slate-900" x-text="t.title"></td>
-                  <td class="py-2.5 px-3 text-slate-700 whitespace-nowrap" x-text="`${t.start_date} s.d. ${t.end_date} (${t.duration_days} hr)`"></td>
-                  <td class="py-2.5 px-3 text-slate-700" x-text="t.stakeholder_name || '-'"></td>
-                  <td class="py-2.5 px-3 min-w-[115px]">
+                  <td class="py-3 px-3.5 font-semibold text-slate-600" x-text="t.phase_order"></td>
+                  <td class="py-3 px-3.5 font-semibold text-slate-900 text-sm" x-text="t.title"></td>
+                  <td class="py-3 px-3.5 text-slate-700 whitespace-nowrap" x-text="`${t.start_date} s.d. ${t.end_date} (${t.duration_days} hr)`"></td>
+                  <td class="py-3 px-3.5 text-slate-700" x-text="t.stakeholder_name || '-'"></td>
+                  <td class="py-3 px-3.5 min-w-[125px]">
                     <div class="flex items-center gap-2">
                       <div class="flex-1 h-1.5 bg-slate-200 rounded-sm overflow-hidden">
                         <div class="h-full bg-[#0f4c81]" :style="`width: ${t.progress_pct}%`"></div>
@@ -130,7 +130,7 @@
                       <span class="font-semibold text-slate-900" x-text="`${t.progress_pct}%`"></span>
                     </div>
                   </td>
-                  <td class="py-2.5 px-3">
+                  <td class="py-3 px-3.5">
                     <span
                       class="status-tag"
                       :class="{
@@ -152,15 +152,15 @@
       <!-- Sanitized Team Directory -->
       <section class="space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-lg font-bold text-slate-900">Pihak Terlibat Proyek</h2>
-          <span class="text-xs text-slate-600">Kontak pribadi disembunyikan untuk privasi</span>
+          <h2 class="text-base font-bold text-slate-900">Pihak Terlibat Proyek</h2>
+          <span class="text-xs text-slate-600">Kontak pribadi disembunyikan demi privasi</span>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+        <div class="section-surface grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 text-sm">
           <template x-for="st in (data?.stakeholders || [])" :key="st.id">
-            <div class="section-surface p-4">
+            <div class="p-4 space-y-1">
               <div class="font-semibold text-slate-900" x-text="st.name"></div>
-              <div class="text-xs text-slate-600 mt-0.5" x-text="st.role_title"></div>
-              <span class="status-tag bg-slate-100 text-slate-800 mt-2" x-text="st.category"></span>
+              <div class="text-xs text-slate-600" x-text="st.role_title"></div>
+              <span class="status-tag bg-slate-100 text-slate-800 mt-1" x-text="st.category"></span>
             </div>
           </template>
         </div>
