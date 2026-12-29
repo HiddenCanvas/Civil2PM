@@ -1,0 +1,196 @@
+:root {
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+.font-mono-code {
+  font-family: var(--font-mono);
+}
+
+[x-cloak] {
+  display: none !important;
+}
+
+/* ==========================================================================
+   Frappe Gantt Custom Styling + Ghost Bar (.bar-ghost) + Dependency Highlight
+   ========================================================================== */
+.gantt-shell {
+  overflow-x: auto;
+  border-radius: 0.75rem;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+}
+
+.gantt .grid-header {
+  fill: #f8fafc;
+  stroke: #e2e8f0;
+}
+
+.gantt .grid-row {
+  fill: #ffffff;
+}
+
+.gantt .grid-row:nth-child(even) {
+  fill: #f8fafc;
+}
+
+.gantt .row-line {
+  stroke: #e2e8f0;
+}
+
+.gantt .tick {
+  stroke: #e2e8f0;
+}
+
+.gantt .today-highlight {
+  fill: #eef2ff;
+  opacity: 0.7;
+}
+
+.gantt .bar-label {
+  fill: #ffffff;
+  font-weight: 600;
+  font-size: 11px;
+  font-family: var(--font-sans);
+}
+
+.gantt .bar-label.big {
+  fill: #1e293b;
+}
+
+/* Status Colors (single CSS class per Frappe Gantt v0.6.1 requirement) */
+.gantt .bar-wrapper.bar-completed .bar {
+  fill: #10b981;
+}
+.gantt .bar-wrapper.bar-completed .bar-progress {
+  fill: #059669;
+}
+
+.gantt .bar-wrapper.bar-in-progress .bar {
+  fill: #6366f1;
+}
+.gantt .bar-wrapper.bar-in-progress .bar-progress {
+  fill: #4338ca;
+}
+
+.gantt .bar-wrapper.bar-not-started .bar {
+  fill: #94a3b8;
+}
+.gantt .bar-wrapper.bar-not-started .bar-progress {
+  fill: #64748b;
+}
+
+.gantt .bar-wrapper.bar-delayed .bar {
+  fill: #e11d48;
+  stroke: #9f1239;
+  stroke-width: 1.5;
+}
+.gantt .bar-wrapper.bar-delayed .bar-progress {
+  fill: #be123c;
+}
+
+/* Dependency Highlighting untuk fase turunan terdampak */
+.gantt .bar-wrapper.bar-impacted .bar {
+  fill: #f59e0b;
+  stroke: #b45309;
+  stroke-width: 1.5;
+}
+.gantt .bar-wrapper.bar-impacted .bar-progress {
+  fill: #d97706;
+}
+
+/* Ghost Bar: bayangan usulan jadwal baru (transparan + garis putus-putus) */
+.gantt .bar-wrapper.bar-ghost .bar {
+  fill: rgba(245, 158, 11, 0.22);
+  stroke: #d97706;
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+.gantt .bar-wrapper.bar-ghost .bar-progress {
+  fill: rgba(245, 158, 11, 0.35);
+}
+.gantt .bar-wrapper.bar-ghost .bar-label {
+  fill: #92400e;
+  font-style: italic;
+  font-weight: 700;
+}
+.gantt .bar-wrapper.bar-ghost .handle {
+  display: none;
+}
+
+/* Tooltip Frappe Gantt */
+.gantt-container .popup-wrapper {
+  background: #0f172a;
+  color: #f8fafc;
+  border-radius: 0.75rem;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.28);
+  padding: 0;
+  z-index: 40;
+}
+.gantt-container .popup-wrapper .pointer {
+  border-top-color: #0f172a;
+}
+
+/* ==========================================================================
+   Markdown Executive Report Styling (Rendered after DOMPurify.sanitize)
+   ========================================================================== */
+.report-prose h1,
+.report-prose h2,
+.report-prose h3,
+.report-prose h4 {
+  color: #0f172a;
+  font-weight: 700;
+  margin-top: 0.9rem;
+  margin-bottom: 0.4rem;
+}
+.report-prose h3 {
+  font-size: 1.05rem;
+}
+.report-prose h4 {
+  font-size: 0.92rem;
+  color: #334155;
+}
+.report-prose p {
+  margin-bottom: 0.5rem;
+  color: #334155;
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+.report-prose ul,
+.report-prose ol {
+  margin-left: 1.1rem;
+  margin-bottom: 0.6rem;
+  list-style-type: disc;
+  color: #334155;
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+.report-prose li {
+  margin-bottom: 0.25rem;
+}
+.report-prose strong {
+  color: #0f172a;
+  font-weight: 700;
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}

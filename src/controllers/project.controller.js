@@ -1,0 +1,82 @@
+import { sendSuccess } from '../utils/apiResponse.js';
+import * as projectService from '../services/project.service.js';
+
+export async function listProjectTypes(_req, res, next) {
+  try {
+    const types = await projectService.listProjectTypes();
+    return sendSuccess(res, types);
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function listProjects(_req, res, next) {
+  try {
+    const projects = await projectService.listProjects();
+    return sendSuccess(res, projects, { meta: { count: projects.length } });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function createProject(req, res, next) {
+  try {
+    const project = await projectService.createProject(req.validated.body);
+    return sendSuccess(res, project, { statusCode: 201 });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function getProjectWorkspace(req, res, next) {
+  try {
+    const workspace = await projectService.getProjectWorkspace(req.validated.params.id);
+    return sendSuccess(res, workspace);
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function updateProject(req, res, next) {
+  try {
+    const updated = await projectService.updateProject(
+      req.validated.params.id,
+      req.validated.body
+    );
+    return sendSuccess(res, updated);
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function rotateShareToken(req, res, next) {
+  try {
+    const rotated = await projectService.rotateShareToken(req.validated.params.id);
+    return sendSuccess(res, rotated);
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function listProjectApprovals(req, res, next) {
+  try {
+    const approvals = await projectService.listProjectApprovals(req.validated.params.id, {
+      status: req.validated.query?.status,
+    });
+    return sendSuccess(res, approvals, { meta: { count: approvals.length } });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function listProjectAgentLogs(req, res, next) {
+  try {
+    const result = await projectService.listProjectAgentLogs(req.validated.params.id, {
+      cursor: req.validated.query?.cursor,
+      limit: req.validated.query?.limit,
+    });
+    return sendSuccess(res, result.items, { meta: result.meta });
+  } catch (err) {
+    return next(err);
+  }
+}
