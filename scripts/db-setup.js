@@ -57,6 +57,7 @@ async function main() {
     await client.connect();
     if (mode === 'schema' || mode === 'all') {
       await runSqlFile(client, 'sql/001_schema.sql');
+      await runSqlFile(client, 'sql/003_auth_and_hardening.sql');
     }
     if (mode === 'seed' || mode === 'all') {
       await runSqlFile(client, 'sql/002_seed_demo.sql');
@@ -66,6 +67,7 @@ async function main() {
       SELECT
         (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE')::INT AS table_count,
         (SELECT COUNT(*) FROM information_schema.views WHERE table_schema = 'public' AND table_name IN ('v_tasks_schedule', 'v_incident_impacts'))::INT AS view_count,
+        (SELECT COUNT(*) FROM users)::INT AS total_users,
         (SELECT COUNT(*) FROM projects WHERE is_demo_seed = TRUE)::INT AS demo_projects,
         (SELECT COUNT(*) FROM tasks)::INT AS total_tasks
     `);

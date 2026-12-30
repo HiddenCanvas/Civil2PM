@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { requireAuth, requireSameOrigin } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { isValidIsoDate } from '../utils/dateUtc.js';
 import * as projectController from '../controllers/project.controller.js';
@@ -126,6 +127,10 @@ const createStakeholderBody = z
   })
   .refine((data) => Boolean(data.email || data.telegram_chat_id), {
     message: 'Minimal email atau telegram_chat_id wajib diisi.',
+  })
+  .refine((data) => data.category !== 'EXTERNAL' || Boolean(data.email), {
+    message: 'Stakeholder EXTERNAL wajib memiliki alamat email.',
+    path: ['email'],
   });
 
 const updateStakeholderBody = z
@@ -168,8 +173,13 @@ const approvalDecisionBody = z.object({
   edited_body: z.string().trim().min(10).max(4000).optional(),
 });
 
-// Project types lookup & Projects
+// Project types lookup (publik / referensi)
 router.get('/project-types', projectController.listProjectTypes);
+
+// Seluruh endpoint /api/projects* wajib autentikasi + same-origin CSRF check
+router.use('/projects', requireSameOrigin, requireAuth);
+
+// Projects
 router.get('/projects', projectController.listProjects);
 router.post('/projects', validate({ body: createProjectBody }), projectController.createProject);
 router.get(
@@ -181,6 +191,11 @@ router.patch(
   '/projects/:id',
   validate({ params: projectIdParams, body: patchProjectBody }),
   projectController.updateProject
+);
+router.delete(
+  '/projects/:id',
+  validate({ params: projectIdParams }),
+  projectController.deleteProject
 );
 router.post(
   '/projects/:id/share-token/rotate',

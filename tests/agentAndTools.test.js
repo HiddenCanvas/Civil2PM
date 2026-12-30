@@ -123,33 +123,32 @@ test('reportService: template fallback deterministik merender metrik akurat', ()
   assert.match(md, /Pekerjaan Pondasi & Sloof Blok A/);
 });
 
-test('HTTP Contract Tahap 3: validasi Zod endpoint AI Agent & Approval Gate + 503 saat LLM belum diisi', async () => {
-  const badIncident = await fetch(
+test('HTTP Contract Tahap 3: endpoint AI Agent & Approval Gate menolak akses tanpa sesi (401)', async () => {
+  const unauthIncident = await fetch(
     `${baseUrl}/api/agent/projects/11111111-1111-4111-8111-111111111101/report-incident`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ raw_text: 'hi' }),
+      body: JSON.stringify({ raw_text: 'Hujan deras 3 hari, pondasi mundur 4 hari' }),
     }
   );
-  assert.equal(badIncident.status, 400);
-  const badIncidentJson = await badIncident.json();
-  assert.equal(badIncidentJson.error.code, 'VALIDATION_ERROR');
+  assert.equal(unauthIncident.status, 401);
+  const unauthIncidentJson = await unauthIncident.json();
+  assert.equal(unauthIncidentJson.error.code, 'UNAUTHORIZED');
 
-  const badDecision = await fetch(
+  const unauthDecision = await fetch(
     `${baseUrl}/api/projects/11111111-1111-4111-8111-111111111101/approvals/44444444-4444-4444-8444-444444444401/decision`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ decision: 'FORCE_SEND' }),
+      body: JSON.stringify({ decision: 'APPROVE' }),
     }
   );
-  assert.equal(badDecision.status, 400);
-  const badDecisionJson = await badDecision.json();
-  assert.equal(badDecisionJson.error.code, 'VALIDATION_ERROR');
+  assert.equal(unauthDecision.status, 401);
+  const unauthDecisionJson = await unauthDecision.json();
+  assert.equal(unauthDecisionJson.error.code, 'UNAUTHORIZED');
 
-  // Initiate dengan body valid tapi tanpa GEMINI_API_KEY / GROQ_API_KEY -> 503 LLM_NOT_CONFIGURED (bukan 500)
-  const noLlm = await fetch(`${baseUrl}/api/agent/initiate`, {
+  const unauthInitiate = await fetch(`${baseUrl}/api/agent/initiate`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -160,7 +159,7 @@ test('HTTP Contract Tahap 3: validasi Zod endpoint AI Agent & Approval Gate + 50
       daily_operational_cost: 1200000,
     }),
   });
-  assert.equal(noLlm.status, 503);
-  const noLlmJson = await noLlm.json();
-  assert.equal(noLlmJson.error.code, 'LLM_NOT_CONFIGURED');
+  assert.equal(unauthInitiate.status, 401);
+  const unauthInitiateJson = await unauthInitiate.json();
+  assert.equal(unauthInitiateJson.error.code, 'UNAUTHORIZED');
 });

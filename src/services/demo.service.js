@@ -1,9 +1,12 @@
+import crypto from 'node:crypto';
 import { withTransaction } from '../config/db.js';
 import { env } from '../config/env.js';
 import { DEMO_SEED } from '../data/demoSeedData.js';
 import { AppError } from '../utils/apiResponse.js';
+import { DEMO_USER_ID } from './auth.service.js';
+import { generateShareToken } from './project.service.js';
 
-export async function resetDemoData() {
+export async function resetDemoData(userId) {
   if (!env.DEMO_MODE) {
     throw new AppError(
       403,
@@ -12,19 +15,29 @@ export async function resetDemoData() {
     );
   }
 
+  const isCanonicalDemoUser = userId === DEMO_USER_ID;
+
   return withTransaction(async (client) => {
-    await client.query('DELETE FROM projects WHERE is_demo_seed = TRUE');
+    // Hapus HANYA proyek demo milik user ini agar tidak mengganggu akun lain
+    await client.query(
+      'DELETE FROM projects WHERE is_demo_seed = TRUE AND owner_user_id = $1',
+      [userId]
+    );
 
     const p = DEMO_SEED.project;
+    const projectId = isCanonicalDemoUser ? p.id : crypto.randomUUID();
+    const shareToken = isCanonicalDemoUser ? p.public_share_token : generateShareToken();
+
     await client.query(
       `INSERT INTO projects (
-         id, project_type_code, name, unit_spec, start_date, target_end_date,
+         id, owner_user_id, project_type_code, name, unit_spec, start_date, target_end_date,
          daily_operational_cost, special_constraints, auto_internal_alert,
          public_share_token, is_demo_seed
        )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
       [
-        p.id,
+        projectId,
+        userId,
         p.project_type_code,
         p.name,
         p.unit_spec,
@@ -33,17 +46,20 @@ export async function resetDemoData() {
         p.daily_operational_cost,
         p.special_constraints,
         p.auto_internal_alert,
-        p.public_share_token,
-        p.is_demo_seed,
+        shareToken,
+        true,
       ]
     );
 
+    const stakeholderIdMap = new Map();
     for (const st of DEMO_SEED.stakeholders) {
-      // Gunakan TELEGRAM_DEFAULT_CHAT_ID dari env bila tersedia untuk Pengawas Internal demo
       const telegramId =
         st.category === 'INTERNAL' && env.TELEGRAM_DEFAULT_CHAT_ID
           ? env.TELEGRAM_DEFAULT_CHAT_ID
           : st.telegram_chat_id;
+
+      const stId = isCanonicalDemoUser ? st.id : crypto.randomUUID();
+      stakeholderIdMap.set(st.id, stId);
 
       await client.query(
         `INSERT INTO stakeholders (id, name, category, email, telegram_chat_id)
@@ -53,17 +69,21 @@ export async function resetDemoData() {
            category = EXCLUDED.category,
            email = EXCLUDED.email,
            telegram_chat_id = EXCLUDED.telegram_chat_id`,
-        [st.id, st.name, st.category, st.email, telegramId]
+        [stId, st.name, st.category, st.email, telegramId]
       );
 
       await client.query(
         `INSERT INTO project_stakeholders (project_id, stakeholder_id, role_title, is_active)
          VALUES ($1, $2, $3, TRUE)`,
-        [p.id, st.id, st.role_title]
+        [projectId, stId, st.role_title]
       );
     }
 
+    const taskIdMap = new Map();
     for (const t of DEMO_SEED.tasks) {
+      const taskId = isCanonicalDemoUser ? t.id : crypto.randomUUID();
+      taskIdMap.set(t.id, taskId);
+
       await client.query(
         `INSERT INTO tasks (
            id, project_id, stakeholder_id, phase_order, title,
@@ -71,9 +91,9 @@ export async function resetDemoData() {
          )
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 1)`,
         [
-          t.id,
-          p.id,
-          t.stakeholder_id,
+          taskId,
+          projectId,
+          stakeholderIdMap.get(t.stakeholder_id) ?? null,
           t.phase_order,
           t.title,
           t.start_date,
@@ -88,18 +108,20 @@ export async function resetDemoData() {
       await client.query(
         `INSERT INTO task_dependencies (task_id, depends_on_task_id)
          VALUES ($1, $2)`,
-        [d.task_id, d.depends_on_task_id]
+        [taskIdMap.get(d.task_id), taskIdMap.get(d.depends_on_task_id)]
       );
     }
 
     const r = DEMO_SEED.agentRun;
+    const runId = isCanonicalDemoUser ? r.id : crypto.randomUUID();
     await client.query(
       `INSERT INTO agent_runs (id, project_id, trigger_type, trigger_input, status, started_at, finished_at)
        VALUES ($1, $2, $3, $4, $5, NOW() - INTERVAL '5 minutes', NOW() - INTERVAL '4 minutes')`,
-      [r.id, p.id, r.trigger_type, r.trigger_input, r.status]
+      [runId, projectId, r.trigger_type, r.trigger_input, r.status]
     );
 
     const log = DEMO_SEED.agentLog;
+    const logId = isCanonicalDemoUser ? log.id : crypto.randomUUID();
     await client.query(
       `INSERT INTO agent_logs (
          id, run_id, step_order, tool_name, execution_mode,
@@ -107,8 +129,8 @@ export async function resetDemoData() {
        )
        VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9)`,
       [
-        log.id,
-        r.id,
+        logId,
+        runId,
         log.step_order,
         log.tool_name,
         log.execution_mode,
@@ -120,6 +142,7 @@ export async function resetDemoData() {
     );
 
     const sr = DEMO_SEED.statusReport;
+    const reportId = isCanonicalDemoUser ? sr.id : crypto.randomUUID();
     await client.query(
       `INSERT INTO status_reports (
          id, run_id, summary_markdown, generated_by,
@@ -129,8 +152,8 @@ export async function resetDemoData() {
        )
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
       [
-        sr.id,
-        r.id,
+        reportId,
+        runId,
         sr.summary_markdown,
         sr.generated_by,
         sr.not_started_count_snapshot,
@@ -142,11 +165,11 @@ export async function resetDemoData() {
     );
 
     return {
-      project_id: p.id,
+      project_id: projectId,
       project_name: p.name,
       tasks_restored: DEMO_SEED.tasks.length,
       stakeholders_restored: DEMO_SEED.stakeholders.length,
-      public_share_token: p.public_share_token,
+      public_share_token: shareToken,
     };
   });
 }

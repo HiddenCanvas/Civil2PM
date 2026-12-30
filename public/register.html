@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daftar Akun — Civil2PM</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/app.css" />
+
+  <script src="/js/api.js"></script>
+  <script>
+    window.civil2pmRegister = function civil2pmRegister() {
+      return {
+        full_name: '',
+        company_name: '',
+        email: '',
+        password: '',
+        confirm_password: '',
+        loading: false,
+        errorMessage: '',
+
+        async init() {
+          try {
+            const meRes = await window.Civil2PMApi.authMe().catch(() => null);
+            if (meRes?.data?.authenticated) {
+              window.location.replace('/');
+            }
+          } catch {}
+        },
+
+        async submitRegister() {
+          this.errorMessage = '';
+          if (this.password.length < 8) {
+            this.errorMessage = 'Kata sandi minimal 8 karakter.';
+            return;
+          }
+          if (this.password !== this.confirm_password) {
+            this.errorMessage = 'Konfirmasi kata sandi tidak cocok.';
+            return;
+          }
+
+          this.loading = true;
+          try {
+            await window.Civil2PMApi.authRegister({
+              full_name: this.full_name.trim(),
+              company_name: this.company_name.trim() || null,
+              email: this.email.trim(),
+              password: this.password,
+            });
+            window.location.replace('/');
+          } catch (err) {
+            this.errorMessage = err.message || 'Gagal membuat akun.';
+          } finally {
+            this.loading = false;
+          }
+        },
+      };
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.3/dist/cdn.min.js"></script>
+</head>
+<body class="min-h-screen flex flex-col" x-data="civil2pmRegister()" x-init="init()">
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+      <a href="/login" class="text-base font-bold tracking-tight text-slate-900">Civil2PM</a>
+      <a href="/login" class="text-sm font-semibold text-[#0f4c81] hover:underline">Masuk</a>
+    </div>
+  </header>
+
+  <main class="flex-1 flex items-center justify-center px-4 py-12" x-cloak>
+    <div class="w-full max-w-md space-y-6">
+      <div class="space-y-1.5">
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Buat Akun Project Manager</h1>
+        <p class="text-sm text-slate-600">
+          Setiap akun memiliki ruang kerja proyek terisolasi dan aman.
+        </p>
+      </div>
+
+      <div class="section-surface p-6 space-y-5">
+        <div
+          x-show="errorMessage"
+          class="rounded-md bg-red-50 border border-red-300 px-3.5 py-2.5 text-sm text-red-900"
+          x-text="errorMessage"
+        ></div>
+
+        <form @submit.prevent="submitRegister()" class="space-y-4">
+          <div>
+            <label for="full_name" class="block text-sm font-semibold text-slate-800 mb-1">Nama Lengkap</label>
+            <input
+              id="full_name"
+              type="text"
+              required
+              autocomplete="name"
+              x-model="full_name"
+              placeholder="Contoh: Ir. Ahmad Santoso"
+              class="field-input"
+            />
+          </div>
+
+          <div>
+            <label for="company_name" class="block text-sm font-semibold text-slate-800 mb-1">Perusahaan / Kontraktor (Opsional)</label>
+            <input
+              id="company_name"
+              type="text"
+              autocomplete="organization"
+              x-model="company_name"
+              placeholder="Contoh: PT Karya Mandiri Sipil"
+              class="field-input"
+            />
+          </div>
+
+          <div>
+            <label for="email" class="block text-sm font-semibold text-slate-800 mb-1">Email</label>
+            <input
+              id="email"
+              type="email"
+              required
+              autocomplete="email"
+              x-model="email"
+              placeholder="pm@perusahaan.co.id"
+              class="field-input"
+            />
+          </div>
+
+          <div>
+            <label for="password" class="block text-sm font-semibold text-slate-800 mb-1">Kata Sandi</label>
+            <input
+              id="password"
+              type="password"
+              required
+              minlength="8"
+              autocomplete="new-password"
+              x-model="password"
+              placeholder="Minimal 8 karakter"
+              class="field-input"
+            />
+          </div>
+
+          <div>
+            <label for="confirm_password" class="block text-sm font-semibold text-slate-800 mb-1">Ulangi Kata Sandi</label>
+            <input
+              id="confirm_password"
+              type="password"
+              required
+              minlength="8"
+              autocomplete="new-password"
+              x-model="confirm_password"
+              placeholder="Ketik ulang kata sandi"
+              class="field-input"
+            />
+          </div>
+
+          <button
+            type="submit"
+            :disabled="loading"
+            class="btn-primary-lg w-full"
+          >
+            <span x-text="loading ? 'Membuat akun...' : 'Buat Akun & Masuk'"></span>
+          </button>
+        </form>
+      </div>
+
+      <p class="text-sm text-slate-600 text-center">
+        Sudah punya akun?
+        <a href="/login" class="font-semibold text-[#0f4c81] hover:underline">Masuk di sini</a>
+      </p>
+    </div>
+  </main>
+</body>
+</html>

@@ -10,9 +10,9 @@ export async function listProjectTypes(_req, res, next) {
   }
 }
 
-export async function listProjects(_req, res, next) {
+export async function listProjects(req, res, next) {
   try {
-    const projects = await projectService.listProjects();
+    const projects = await projectService.listProjects(req.user.id);
     return sendSuccess(res, projects, { meta: { count: projects.length } });
   } catch (err) {
     return next(err);
@@ -21,7 +21,7 @@ export async function listProjects(_req, res, next) {
 
 export async function createProject(req, res, next) {
   try {
-    const project = await projectService.createProject(req.validated.body);
+    const project = await projectService.createProject(req.user.id, req.validated.body);
     return sendSuccess(res, project, { statusCode: 201 });
   } catch (err) {
     return next(err);
@@ -30,7 +30,10 @@ export async function createProject(req, res, next) {
 
 export async function getProjectWorkspace(req, res, next) {
   try {
-    const workspace = await projectService.getProjectWorkspace(req.validated.params.id);
+    const workspace = await projectService.getProjectWorkspace(
+      req.validated.params.id,
+      req.user.id
+    );
     return sendSuccess(res, workspace);
   } catch (err) {
     return next(err);
@@ -41,6 +44,7 @@ export async function updateProject(req, res, next) {
   try {
     const updated = await projectService.updateProject(
       req.validated.params.id,
+      req.user.id,
       req.validated.body
     );
     return sendSuccess(res, updated);
@@ -49,9 +53,18 @@ export async function updateProject(req, res, next) {
   }
 }
 
+export async function deleteProject(req, res, next) {
+  try {
+    const deleted = await projectService.deleteProject(req.validated.params.id, req.user.id);
+    return sendSuccess(res, deleted);
+  } catch (err) {
+    return next(err);
+  }
+}
+
 export async function rotateShareToken(req, res, next) {
   try {
-    const rotated = await projectService.rotateShareToken(req.validated.params.id);
+    const rotated = await projectService.rotateShareToken(req.validated.params.id, req.user.id);
     return sendSuccess(res, rotated);
   } catch (err) {
     return next(err);
@@ -60,9 +73,11 @@ export async function rotateShareToken(req, res, next) {
 
 export async function listProjectApprovals(req, res, next) {
   try {
-    const approvals = await projectService.listProjectApprovals(req.validated.params.id, {
-      status: req.validated.query?.status,
-    });
+    const approvals = await projectService.listProjectApprovals(
+      req.validated.params.id,
+      req.user.id,
+      { status: req.validated.query?.status }
+    );
     return sendSuccess(res, approvals, { meta: { count: approvals.length } });
   } catch (err) {
     return next(err);
@@ -71,10 +86,14 @@ export async function listProjectApprovals(req, res, next) {
 
 export async function listProjectAgentLogs(req, res, next) {
   try {
-    const result = await projectService.listProjectAgentLogs(req.validated.params.id, {
-      cursor: req.validated.query?.cursor,
-      limit: req.validated.query?.limit,
-    });
+    const result = await projectService.listProjectAgentLogs(
+      req.validated.params.id,
+      req.user.id,
+      {
+        cursor: req.validated.query?.cursor,
+        limit: req.validated.query?.limit,
+      }
+    );
     return sendSuccess(res, result.items, { meta: result.meta });
   } catch (err) {
     return next(err);

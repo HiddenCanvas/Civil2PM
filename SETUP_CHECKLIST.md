@@ -36,7 +36,7 @@ Lalu buka `.env` dan isi placeholder berikut sesuai kebutuhan:
 
 ---
 
-## 2. Inisialisasi Database 3NF & Data Demo ke Supabase
+## 2. Inisialisasi Database (16 Tabel + RLS) & Data Demo ke Supabase
 
 Setelah `DATABASE_URL` diisi di `.env`, jalankan 1 perintah ini di PowerShell:
 
@@ -46,8 +46,14 @@ npm run db:setup
 
 Output yang diharapkan:
 ```text
-[db-setup] Verifikasi DB: { table_count: 13, view_count: 2, demo_projects: 1, total_tasks: 5 }
+[db-setup] Verifikasi DB: { table_count: 16, view_count: 2, total_users: 1, demo_projects: 1, total_tasks: 5 }
 ```
+
+Akun PM Demo bawaan yang langsung aktif:
+- **Login UI:** `/login` (atau klik tombol **Masuk dengan Akun Demo**)
+- **Email:** `demo.pm@civil2pm.app`
+- **Password:** `Civil2PM2026!`
+- **Daftar akun baru:** `/register` (setiap akun memiliki ruang proyek terisolasi)
 
 ---
 
@@ -81,3 +87,13 @@ Saat mengimpor repo `https://github.com/HiddenCanvas/Civil2PM.git` ke Vercel →
 - `MAIL_PROVIDER` = `resend`
 - `RESEND_API_KEY` = `<key asli>`
 - `MAIL_FROM` = `Civil2PM Demo <onboarding@resend.dev>`
+
+---
+
+## 5. Keamanan & Rotasi Kredensial Sebelum Penjurian Final
+
+Sebelum mengumpulkan link aplikasi final ke panitia Tech League 2026, **segera rotasi** seluruh kredensial berikut apabila pernah dibagikan di chat atau tangkapan layar saat proses pengembangan, lalu perbarui nilainya di `.env` lokal dan Vercel Environment Variables:
+1. Password database Supabase (`DATABASE_URL`)
+2. `GEMINI_API_KEY` (Google AI Studio) & `GROQ_API_KEY` (Groq Console)
+3. `TELEGRAM_BOT_TOKEN` (`@BotFather` → `/revoke`)
+4. `RESEND_API_KEY` (Resend Dashboard)

@@ -12,6 +12,14 @@
       "destination": "/api/index.js"
     },
     {
+      "source": "/login",
+      "destination": "/login.html"
+    },
+    {
+      "source": "/register",
+      "destination": "/register.html"
+    },
+    {
       "source": "/owner/:shareToken",
       "destination": "/owner.html"
     }

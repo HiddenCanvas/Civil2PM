@@ -75,9 +75,12 @@ async function fetchTaskWithSchedule(client, taskId) {
   };
 }
 
-export async function createTask(projectId, payload) {
+export async function createTask(projectId, userId, payload) {
   return withTransaction(async (client) => {
-    const projRes = await client.query('SELECT id FROM projects WHERE id = $1', [projectId]);
+    const projRes = await client.query(
+      'SELECT id FROM projects WHERE id = $1 AND owner_user_id = $2',
+      [projectId, userId]
+    );
     if (projRes.rowCount === 0) {
       throw new AppError(404, 'PROJECT_NOT_FOUND', 'Proyek tidak ditemukan.');
     }
@@ -147,11 +150,11 @@ export async function createTask(projectId, payload) {
   });
 }
 
-export async function updateTask(projectId, taskId, payload) {
+export async function updateTask(projectId, userId, taskId, payload) {
   return withTransaction(async (client) => {
     const projRes = await client.query(
-      'SELECT id, daily_operational_cost FROM projects WHERE id = $1',
-      [projectId]
+      'SELECT id, daily_operational_cost FROM projects WHERE id = $1 AND owner_user_id = $2',
+      [projectId, userId]
     );
     if (projRes.rowCount === 0) {
       throw new AppError(404, 'PROJECT_NOT_FOUND', 'Proyek tidak ditemukan.');
@@ -272,8 +275,16 @@ export async function updateTask(projectId, taskId, payload) {
   });
 }
 
-export async function deleteTask(projectId, taskId) {
+export async function deleteTask(projectId, userId, taskId) {
   return withTransaction(async (client) => {
+    const projRes = await client.query(
+      'SELECT id FROM projects WHERE id = $1 AND owner_user_id = $2',
+      [projectId, userId]
+    );
+    if (projRes.rowCount === 0) {
+      throw new AppError(404, 'PROJECT_NOT_FOUND', 'Proyek tidak ditemukan.');
+    }
+
     const { rows, rowCount } = await client.query(
       `DELETE FROM tasks
        WHERE id = $1 AND project_id = $2
@@ -289,8 +300,16 @@ export async function deleteTask(projectId, taskId) {
   });
 }
 
-export async function replaceTaskDependencies(projectId, taskId, dependsOnIds) {
+export async function replaceTaskDependencies(projectId, userId, taskId, dependsOnIds) {
   return withTransaction(async (client) => {
+    const projRes = await client.query(
+      'SELECT id FROM projects WHERE id = $1 AND owner_user_id = $2',
+      [projectId, userId]
+    );
+    if (projRes.rowCount === 0) {
+      throw new AppError(404, 'PROJECT_NOT_FOUND', 'Proyek tidak ditemukan.');
+    }
+
     const { tasks, dependencies } = await loadProjectTaskGraph(client, projectId);
     const current = tasks.find((t) => t.id === taskId);
     if (!current) {

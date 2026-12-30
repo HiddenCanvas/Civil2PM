@@ -4,12 +4,15 @@
 
 BEGIN;
 
--- 1. Bersihkan proyek demo lama (CASCADE ke project_stakeholders, tasks, dependencies, runs, approvals, logs, reports)
-DELETE FROM projects WHERE is_demo_seed = TRUE;
+-- 1. Bersihkan proyek demo lama milik akun demo (CASCADE ke seluruh tabel anak)
+DELETE FROM projects
+WHERE is_demo_seed = TRUE
+  AND owner_user_id = '00000000-0000-4000-8000-000000000001';
 
--- 2. Pastikan proyek demo utama tersedia
+-- 2. Pastikan proyek demo utama tersedia untuk akun Demo PM
 INSERT INTO projects (
   id,
+  owner_user_id,
   project_type_code,
   name,
   unit_spec,
@@ -22,6 +25,7 @@ INSERT INTO projects (
   is_demo_seed
 ) VALUES (
   '11111111-1111-4111-8111-111111111101',
+  '00000000-0000-4000-8000-000000000001',
   'PERUMAHAN',
   'Klaster Melati Residence',
   '5 Unit Tipe 45/90 (Blok A)',

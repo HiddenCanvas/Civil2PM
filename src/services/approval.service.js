@@ -48,7 +48,15 @@ async function createExecutionAuditLog({
  * 3. EXTERNAL_EMAIL dikirim di LUAR transaksi DB dengan AbortSignal.timeout(10000);
  *    bila gagal, status menjadi FAILED + execution_error agar PM bisa Retry tanpa kehilangan draf.
  */
-export async function decideApproval(projectId, approvalId, payload) {
+export async function decideApproval(projectId, userId, approvalId, payload) {
+  const projCheck = await query(
+    'SELECT id FROM projects WHERE id = $1 AND owner_user_id = $2',
+    [projectId, userId]
+  );
+  if (projCheck.rowCount === 0) {
+    throw new AppError(404, 'PROJECT_NOT_FOUND', 'Proyek tidak ditemukan.');
+  }
+
   const start = Date.now();
   const decision = payload.decision;
   const decisionNote = payload.decision_note?.trim() || null;
@@ -62,7 +70,10 @@ export async function decideApproval(projectId, approvalId, payload) {
            decided_at = NOW(),
            execution_error = NULL
        WHERE id = $2
-         AND status IN ('PENDING', 'FAILED')
+         AND (
+           status IN ('PENDING', 'FAILED')
+           OR (status = 'EXECUTING' AND decided_at < NOW() - INTERVAL '2 minutes')
+         )
          AND run_id IN (SELECT id FROM agent_runs WHERE project_id = $3)
        RETURNING *`,
       [decisionNote, approvalId, projectId]
@@ -77,6 +88,29 @@ export async function decideApproval(projectId, approvalId, payload) {
     }
 
     const rejected = rejRes.rows[0];
+
+    // Pulihkan status DELAYED prematur jika SCHEDULE_RESYNC ditolak & tidak ada resync PENDING lain untuk task tersebut
+    if (rejected.action_type === 'SCHEDULE_RESYNC') {
+      await query(
+        `UPDATE tasks t
+         SET status = CASE WHEN t.progress_pct > 0 THEN 'IN_PROGRESS' ELSE 'NOT_STARTED' END,
+             version = t.version + 1
+         WHERE t.project_id = $1
+           AND t.status = 'DELAYED'
+           AND t.id IN (SELECT task_id FROM incident_reports WHERE run_id = $2)
+           AND NOT EXISTS (
+             SELECT 1
+             FROM approval_schedule_items asi
+             JOIN pending_approvals pa ON pa.id = asi.approval_id
+             WHERE asi.task_id = t.id
+               AND pa.id <> $3
+               AND pa.action_type = 'SCHEDULE_RESYNC'
+               AND pa.status = 'PENDING'
+           )`,
+        [projectId, rejected.run_id, approvalId]
+      );
+    }
+
     await createExecutionAuditLog({
       projectId,
       triggerInput: `PM menolak approval ${rejected.action_type} (${approvalId})`,
@@ -99,7 +133,7 @@ export async function decideApproval(projectId, approvalId, payload) {
     return { approval: rejected, executed: false };
   }
 
-  // Jalur 2: APPROVE / EDIT_APPROVE -> Klaim atomik singkat (PENDING/FAILED -> EXECUTING)
+  // Jalur 2: APPROVE / EDIT_APPROVE -> Klaim atomik singkat (termasuk pemulihan stuck-lock > 2 menit)
   const claimRes = await query(
     `UPDATE pending_approvals
      SET status = 'EXECUTING',
@@ -107,7 +141,10 @@ export async function decideApproval(projectId, approvalId, payload) {
          decided_at = NOW(),
          execution_error = NULL
      WHERE id = $2
-       AND status IN ('PENDING', 'FAILED')
+       AND (
+         status IN ('PENDING', 'FAILED')
+         OR (status = 'EXECUTING' AND decided_at < NOW() - INTERVAL '2 minutes')
+       )
        AND run_id IN (SELECT id FROM agent_runs WHERE project_id = $3)
      RETURNING *`,
     [decisionNote, approvalId, projectId]
@@ -248,8 +285,33 @@ export async function decideApproval(projectId, approvalId, payload) {
           }
         }
 
-        // Validasi integritas graf sebelum update resmi
+        // Validasi integritas graf & urutan Finish-to-Start sebelum update resmi
+        const effectiveScheduleMap = new Map();
+        for (const t of projectTasks) {
+          const fin = finalByTask.get(t.id);
+          const sDate = fin ? fin.final_start_date : t.start_date;
+          const dur = fin ? fin.final_duration_days : Number(t.duration_days);
+          effectiveScheduleMap.set(t.id, {
+            title: t.title,
+            start_date: sDate,
+            end_date: computeInclusiveEndDate(sDate, dur),
+          });
+        }
         validateDagAndTopoSort(projectTasks, projectDeps);
+
+        if (decision === 'EDIT_APPROVE' && Array.isArray(payload.edited_items) && payload.edited_items.length > 0) {
+          for (const dep of projectDeps) {
+            const pred = effectiveScheduleMap.get(dep.depends_on_task_id);
+            const succ = effectiveScheduleMap.get(dep.task_id);
+            if (pred && succ && succ.start_date <= pred.end_date) {
+              throw new AppError(
+                400,
+                'SCHEDULE_CONFLICT',
+                `Jadwal "${succ.title}" (${succ.start_date}) tidak boleh mendahului selesai pendahulunya "${pred.title}" (${pred.end_date}).`
+              );
+            }
+          }
+        }
 
         const updatedTasks = [];
         let maxEffectiveShift = 0;
@@ -284,9 +346,63 @@ export async function decideApproval(projectId, approvalId, payload) {
           if (taskUpd.rowCount > 0) {
             updatedTasks.push({
               ...taskUpd.rows[0],
+              previous_start_date: it.previous_start_date,
+              previous_end_date: prevEnd,
+              previous_duration_days: it.previous_duration_days,
               end_date: finEnd,
               shift_days: shiftDays,
             });
+          }
+        }
+
+        // Sinkronkan otomatis draf EXTERNAL_EMAIL yang masih PENDING pada run_id yang sama
+        // jika PM mengedit hari keterlambatan, supaya subkontraktor tidak menerima tanggal lama!
+        let syncedEmailDraftCount = 0;
+        if (decision === 'EDIT_APPROVE') {
+          const projMetaRes = await client.query('SELECT name FROM projects WHERE id = $1', [projectId]);
+          const projectName = projMetaRes.rows[0]?.name || 'Proyek';
+          const linkedEmailsRes = await client.query(
+            `SELECT aed.approval_id, aed.related_task_id, s.name AS stakeholder_name, ps.role_title
+             FROM approval_email_drafts aed
+             JOIN pending_approvals pa ON pa.id = aed.approval_id
+             JOIN stakeholders s ON s.id = aed.stakeholder_id
+             LEFT JOIN project_stakeholders ps
+               ON ps.project_id = $2 AND ps.stakeholder_id = aed.stakeholder_id
+             WHERE pa.run_id = $1
+               AND pa.action_type = 'EXTERNAL_EMAIL'
+               AND pa.status IN ('PENDING', 'FAILED')`,
+            [claimed.run_id, projectId]
+          );
+
+          const updatedById = new Map(updatedTasks.map((t) => [t.id, t]));
+          for (const em of linkedEmailsRes.rows) {
+            const matchedTask = em.related_task_id ? updatedById.get(em.related_task_id) : null;
+            if (!matchedTask) continue;
+
+            const syncedBody = [
+              `Yth. ${em.stakeholder_name}${em.role_title ? ` (${em.role_title})` : ''},`,
+              '',
+              `Menindaklanjuti keputusan penyesuaian jadwal resmi pada proyek ${projectName}, berikut pembaruan jadwal final untuk fase "${matchedTask.title}":`,
+              '',
+              `- Jadwal Sebelumnya: ${matchedTask.previous_start_date} s.d. ${matchedTask.previous_end_date} (${matchedTask.previous_duration_days} hari)`,
+              `- Jadwal Final Disetujui PM: ${matchedTask.start_date} s.d. ${matchedTask.end_date} (${matchedTask.duration_days} hari, bergeser +${matchedTask.shift_days} hari)`,
+              decisionNote ? `- Catatan PM: ${decisionNote}` : null,
+              '',
+              'Mohon konfirmasi kesiapan tim dan pengiriman material mengikuti jadwal final tersebut. Terima kasih atas kerja samanya.',
+              '',
+              'Hormat kami,',
+              `Project Manager — ${projectName}`,
+            ]
+              .filter((line) => line !== null)
+              .join('\n');
+
+            await client.query(
+              `UPDATE approval_email_drafts
+               SET proposed_body = $1, final_subject = NULL, final_body = NULL
+               WHERE approval_id = $2`,
+              [syncedBody, em.approval_id]
+            );
+            syncedEmailDraftCount += 1;
           }
         }
 
@@ -319,7 +435,7 @@ export async function decideApproval(projectId, approvalId, payload) {
           executionMode: 'EXECUTED_HITL',
           summaryText: `Jadwal resmi diperbarui (${updatedTasks.length} fase, geser maks +${maxEffectiveShift} hari, estimasi biaya Rp ${Math.round(
             estimatedCostImpact
-          ).toLocaleString('id-ID')}).`,
+          ).toLocaleString('id-ID')})${syncedEmailDraftCount > 0 ? ` + ${syncedEmailDraftCount} draf email disinkronkan` : ''}.`,
           payload: {
             approval_id: approvalId,
             decision,
@@ -327,6 +443,7 @@ export async function decideApproval(projectId, approvalId, payload) {
             edited_delay_days: payload.edited_delay_days ?? null,
             max_effective_shift_days: maxEffectiveShift,
             estimated_cost_impact: estimatedCostImpact,
+            synced_email_draft_count: syncedEmailDraftCount,
             updated_tasks: updatedTasks.map((t) => ({
               task_id: t.id,
               title: t.title,
@@ -345,6 +462,7 @@ export async function decideApproval(projectId, approvalId, payload) {
           updated_tasks: updatedTasks,
           max_effective_shift_days: maxEffectiveShift,
           estimated_cost_impact: estimatedCostImpact,
+          synced_email_draft_count: syncedEmailDraftCount,
         };
       });
 

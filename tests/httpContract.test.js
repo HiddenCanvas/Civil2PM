@@ -37,53 +37,16 @@ test('HTTP Contract: 404 API mengembalikan amplop error seragam & CSP mengizinka
   assert.equal(body.error.code, 'NOT_FOUND');
 });
 
-test('HTTP Contract: validasi Zod menolak UUID, tanggal tidak valid, dan missing version', async () => {
-  const badUuid = await fetch(`${baseUrl}/api/projects/bukan-uuid/workspace`);
-  assert.equal(badUuid.status, 400);
-  const badUuidJson = await badUuid.json();
-  assert.equal(badUuidJson.error.code, 'VALIDATION_ERROR');
+test('HTTP Contract: validasi Zod pada public route & proteksi auth 401 pada route privat', async () => {
+  const badToken = await fetch(`${baseUrl}/api/public/owner/bad!token`);
+  assert.equal(badToken.status, 400);
+  const badTokenJson = await badToken.json();
+  assert.equal(badTokenJson.error.code, 'VALIDATION_ERROR');
 
-  const badDate = await fetch(`${baseUrl}/api/projects`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      project_type_code: 'PERUMAHAN',
-      name: 'Tes Tanggal',
-      unit_spec: '5 Unit',
-      start_date: '2027-02-30',
-    }),
-  });
-  assert.equal(badDate.status, 400);
-  const badDateJson = await badDate.json();
-  assert.equal(badDateJson.error.code, 'VALIDATION_ERROR');
-
-  const missingVersion = await fetch(
-    `${baseUrl}/api/projects/11111111-1111-4111-8111-111111111101/tasks/33333333-3333-4333-8333-333333333301`,
-    {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title: 'Tanpa Version' }),
-    }
-  );
-  assert.equal(missingVersion.status, 400);
-  const missingVersionJson = await missingVersion.json();
-  assert.equal(missingVersionJson.error.code, 'VALIDATION_ERROR');
-
-  const noContact = await fetch(
-    `${baseUrl}/api/projects/11111111-1111-4111-8111-111111111101/stakeholders`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name: 'Kontak Kosong',
-        category: 'EXTERNAL',
-        role_title: 'Subkon',
-      }),
-    }
-  );
-  assert.equal(noContact.status, 400);
-  const noContactJson = await noContact.json();
-  assert.equal(noContactJson.error.code, 'VALIDATION_ERROR');
+  const unauthWorkspace = await fetch(`${baseUrl}/api/projects/11111111-1111-4111-8111-111111111101/workspace`);
+  assert.equal(unauthWorkspace.status, 401);
+  const unauthJson = await unauthWorkspace.json();
+  assert.equal(unauthJson.error.code, 'UNAUTHORIZED');
 });
 
 test('Frontend Static Serving: dashboard, /owner/:token, CSS .bar-ghost, dan DOMPurify tersedia', async () => {
@@ -100,6 +63,16 @@ test('Frontend Static Serving: dashboard, /owner/:token, CSS .bar-ghost, dan DOM
   const ownerHtml = await ownerRes.text();
   assert.match(ownerHtml, /civil2pmOwner/);
   assert.match(ownerHtml, /dompurify/);
+
+  const loginRes = await fetch(`${baseUrl}/login`);
+  assert.equal(loginRes.status, 200);
+  const loginHtml = await loginRes.text();
+  assert.match(loginHtml, /civil2pmLogin/);
+
+  const registerRes = await fetch(`${baseUrl}/register`);
+  assert.equal(registerRes.status, 200);
+  const registerHtml = await registerRes.text();
+  assert.match(registerHtml, /civil2pmRegister/);
 
   const cssRes = await fetch(`${baseUrl}/css/app.css`);
   assert.equal(cssRes.status, 200);

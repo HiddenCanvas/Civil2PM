@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import { apiRateLimiter } from './middleware/rateLimiter.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import healthRoutes from './routes/health.routes.js';
+import authRoutes from './routes/auth.routes.js';
 import projectRoutes from './routes/project.routes.js';
 import publicRoutes from './routes/public.routes.js';
 import demoRoutes from './routes/demo.routes.js';
@@ -65,7 +66,19 @@ app.use(express.urlencoded({ extended: false, limit: '64kb' }));
 // Penyajian static frontend dari public/ (1 repositori terpadu tanpa CORS)
 app.use(express.static(publicDir));
 
-// Rute halaman read-only Public Owner Link agar cocok di lokal/Render maupun Vercel rewrite
+// Rute halaman Auth & Public Owner Link agar cocok di lokal/Render maupun Vercel rewrite
+app.get('/login', (_req, res, next) => {
+  res.sendFile(path.join(publicDir, 'login.html'), (err) => {
+    if (err) next();
+  });
+});
+
+app.get('/register', (_req, res, next) => {
+  res.sendFile(path.join(publicDir, 'register.html'), (err) => {
+    if (err) next();
+  });
+});
+
 app.get('/owner/:shareToken', (_req, res, next) => {
   res.sendFile(path.join(publicDir, 'owner.html'), (err) => {
     if (err) next();
@@ -75,6 +88,7 @@ app.get('/owner/:shareToken', (_req, res, next) => {
 // Routes API
 app.use('/api', apiRateLimiter);
 app.use('/api', healthRoutes);
+app.use('/api/auth', authRoutes);
 app.use('/api', publicRoutes);
 app.use('/api', projectRoutes);
 app.use('/api', demoRoutes);

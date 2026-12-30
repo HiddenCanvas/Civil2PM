@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { requireAuth, requireSameOrigin } from '../middleware/auth.js';
 import { agentRateLimiter } from '../middleware/rateLimiter.js';
 import { validate } from '../middleware/validate.js';
 import { isValidIsoDate } from '../utils/dateUtc.js';
@@ -7,8 +8,8 @@ import * as agentController from '../controllers/agent.controller.js';
 
 const router = Router();
 
-// Seluruh endpoint /api/agent/* dilindungi rate-limiter ketat (maks 15 req/menit)
-router.use(agentRateLimiter);
+// Seluruh endpoint /api/agent/* wajib login, terlindungi CSRF, dan rate-limited per user (DB-backed)
+router.use(requireSameOrigin, requireAuth, agentRateLimiter);
 
 const uuidSchema = z.string().uuid('Harus berupa UUID yang valid.');
 const isoDateSchema = z

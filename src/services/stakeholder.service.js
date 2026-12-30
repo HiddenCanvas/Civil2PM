@@ -1,8 +1,11 @@
 import { query, withTransaction } from '../config/db.js';
 import { AppError } from '../utils/apiResponse.js';
 
-export async function listProjectStakeholders(projectId) {
-  const projCheck = await query('SELECT id FROM projects WHERE id = $1', [projectId]);
+export async function listProjectStakeholders(projectId, userId) {
+  const projCheck = await query(
+    'SELECT id FROM projects WHERE id = $1 AND owner_user_id = $2',
+    [projectId, userId]
+  );
   if (projCheck.rowCount === 0) {
     throw new AppError(404, 'PROJECT_NOT_FOUND', 'Proyek tidak ditemukan.');
   }
@@ -27,15 +30,25 @@ export async function listProjectStakeholders(projectId) {
   return rows;
 }
 
-export async function createProjectStakeholder(projectId, payload) {
+export async function createProjectStakeholder(projectId, userId, payload) {
   return withTransaction(async (client) => {
-    const projCheck = await client.query('SELECT id FROM projects WHERE id = $1', [projectId]);
+    const projCheck = await client.query(
+      'SELECT id FROM projects WHERE id = $1 AND owner_user_id = $2',
+      [projectId, userId]
+    );
     if (projCheck.rowCount === 0) {
       throw new AppError(404, 'PROJECT_NOT_FOUND', 'Proyek tidak ditemukan.');
     }
 
     const email = payload.email?.trim() || null;
     const telegramChatId = payload.telegram_chat_id?.trim() || null;
+    if (payload.category === 'EXTERNAL' && !email) {
+      throw new AppError(
+        400,
+        'EMAIL_REQUIRED_FOR_EXTERNAL',
+        'Stakeholder EXTERNAL wajib memiliki alamat email agar pemberitahuan jadwal resmi dapat dikirim.'
+      );
+    }
     if (!email && !telegramChatId) {
       throw new AppError(
         400,
@@ -67,8 +80,16 @@ export async function createProjectStakeholder(projectId, payload) {
   });
 }
 
-export async function updateProjectStakeholder(projectId, stakeholderId, payload) {
+export async function updateProjectStakeholder(projectId, userId, stakeholderId, payload) {
   return withTransaction(async (client) => {
+    const projCheck = await client.query(
+      'SELECT id FROM projects WHERE id = $1 AND owner_user_id = $2',
+      [projectId, userId]
+    );
+    if (projCheck.rowCount === 0) {
+      throw new AppError(404, 'PROJECT_NOT_FOUND', 'Proyek tidak ditemukan.');
+    }
+
     const existingRes = await client.query(
       `SELECT
          s.id, s.name, s.category, s.email, s.telegram_chat_id, s.created_at,
@@ -85,12 +106,21 @@ export async function updateProjectStakeholder(projectId, stakeholderId, payload
     }
 
     const current = existingRes.rows[0];
+    const nextCategory = payload.category ?? current.category;
     const nextEmail =
       payload.email !== undefined ? payload.email?.trim() || null : current.email;
     const nextTelegram =
       payload.telegram_chat_id !== undefined
         ? payload.telegram_chat_id?.trim() || null
         : current.telegram_chat_id;
+
+    if (nextCategory === 'EXTERNAL' && !nextEmail) {
+      throw new AppError(
+        400,
+        'EMAIL_REQUIRED_FOR_EXTERNAL',
+        'Stakeholder EXTERNAL wajib memiliki alamat email agar pemberitahuan jadwal resmi dapat dikirim.'
+      );
+    }
 
     if (!nextEmail && !nextTelegram) {
       throw new AppError(
@@ -135,8 +165,16 @@ export async function updateProjectStakeholder(projectId, stakeholderId, payload
   });
 }
 
-export async function deleteProjectStakeholder(projectId, stakeholderId) {
+export async function deleteProjectStakeholder(projectId, userId, stakeholderId) {
   return withTransaction(async (client) => {
+    const projCheck = await client.query(
+      'SELECT id FROM projects WHERE id = $1 AND owner_user_id = $2',
+      [projectId, userId]
+    );
+    if (projCheck.rowCount === 0) {
+      throw new AppError(404, 'PROJECT_NOT_FOUND', 'Proyek tidak ditemukan.');
+    }
+
     const delRel = await client.query(
       `DELETE FROM project_stakeholders
        WHERE project_id = $1 AND stakeholder_id = $2

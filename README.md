@@ -10,14 +10,15 @@
 
 ## 1. Key Features
 
-### 7 Fitur Inti MVP
-1. **Smart Project Initiation (Multi-Tipe + AI WBS Generator):** Mendukung tipe proyek `PERUMAHAN`, `RENOVASI`, `RUKO`, dan `INTERIOR`. Agen AI memecah spesifikasi proyek menjadi fase kerja berantai memakai `temp_key` (slug, bukan UUID karangan LLM), lalu backend memvalidasi DAG dan menghitung tanggal secara deterministik dalam 1 transaksi PostgreSQL.
-2. **Dashboard Timeline & Status Proyek:** Layar utama berupa workspace manajemen proyek (bukan kotak chat dominan) lengkap dengan KPI progres, target kontrak, risiko biaya aktif, dan grafik donut ApexCharts.
-3. **Input Kendala Bahasa Alami, Slippage Scanner & Cost-Overrun Alert:** PM mengetik kendala lapangan dalam bahasa sehari-hari → AI mengekstrak maksud kendala → `cascadeEngine` menghitung efek domino berantai (Kahn's Topological Sort) dan estimasi dampak biaya harian (`hari_telat × biaya_operasional_harian`) secara deterministik.
-4. **Autonomous Internal Alert:** Saat keterlambatan terdeteksi dan toggle `auto_internal_alert` aktif, agen langsung mengirim pengingat ke pengawas/tim internal melalui Telegram Bot API (dan opsional Discord Webhook).
-5. **Contract-Safe Approval Gate (Human-in-the-Loop):** Revisi jadwal resmi (`SCHEDULE_RESYNC`) dan draf email ke kontraktor/pemasok eksternal (`EXTERNAL_EMAIL`) ditahan di antrean persetujuan dalam tampilan **Before vs. After** yang dapat diedit. Eksekusi dilindungi klaim atomik `PENDING/FAILED → EXECUTING` dan pengiriman email berjalan di luar transaksi DB (aman di-Retry saat gagal).
-6. **Agent Execution Trace (Audit Log Real-Time):** Panel kronologis dengan *accordion* untuk membuka JSON payload asli tool calling (sudah melalui redaksi kontak/secret) beserta paginasi keyset.
-7. **One-Click Status Report & Public Owner Link:** Satu klik menghasilkan ringkasan eksekutif Markdown (AI Agent + fallback template deterministik) yang langsung tersinkron ke halaman **Public Owner Link** (`/owner/:shareToken`, tanpa login, tanpa membocorkan email maupun Telegram Chat ID).
+### Fitur Inti & Keamanan Produksi
+1. **Multi-User Authentication & Tenant Isolation (`/login`, `/register`):** Sistem akun Project Manager berbasis `scrypt` password hashing, sesi cookie `HttpOnly` + `SameSite=Lax` di PostgreSQL (`users`, `user_sessions`), proteksi anti-CSRF (`Origin`/`Referer` check), isolasi proyek per pemilik (`owner_user_id` anti-IDOR), serta Row-Level Security (RLS) aktif pada seluruh tabel PostgreSQL.
+2. **Smart Project Initiation (Multi-Tipe + AI WBS Generator):** Mendukung tipe proyek `PERUMAHAN`, `RENOVASI`, `RUKO`, dan `INTERIOR`. Agen AI memecah spesifikasi proyek menjadi fase kerja berantai memakai `temp_key` (slug, bukan UUID karangan LLM), lalu backend memvalidasi DAG dan menghitung tanggal secara deterministik dalam 1 transaksi PostgreSQL.
+3. **Dashboard Terklasifikasi 5 Tab:** Layar kerja PM dibagi rapi menjadi `Ringkasan`, `Jadwal`, `Persetujuan`, `Tim & Kanal`, dan `Laporan & Log` agar tidak membanjiri 1 halaman, lengkap dengan metrik keputusan nyata dan grafik status ApexCharts.
+4. **Input Kendala Bahasa Alami, Slippage Scanner & Cost-Overrun Alert:** PM mengetik kendala lapangan dalam bahasa sehari-hari → AI mengekstrak maksud kendala → `cascadeEngine` menghitung efek domino berantai (Kahn's Topological Sort) dan estimasi dampak biaya harian (`hari_telat × biaya_operasional_harian`) secara deterministik.
+5. **Autonomous Internal Alert:** Saat keterlambatan terdeteksi dan toggle `auto_internal_alert` aktif, agen langsung mengirim pengingat ke pengawas/tim internal melalui Telegram Bot API (dan opsional Discord Webhook).
+6. **Contract-Safe Approval Gate (Human-in-the-Loop):** Revisi jadwal resmi (`SCHEDULE_RESYNC`) dan draf email ke kontraktor/pemasok eksternal (`EXTERNAL_EMAIL`) ditahan di antrean persetujuan dalam tampilan **Before vs. After** yang dapat diedit. Saat jadwal diubah lewat `EDITED_APPROVED`, draf email eksternal yang masih `PENDING` pada run yang sama otomatis disinkronkan ke tanggal baru. Eksekusi dilindungi klaim atomik `PENDING/FAILED → EXECUTING` (dengan pemulihan otomatis lock macet > 2 menit) dan pengiriman email berjalan di luar transaksi DB.
+7. **Riwayat Insiden & Agent Execution Trace:** Panel kronologis riwayat kendala/risiko biaya beserta log tool calling (sudah melalui redaksi kontak/secret) dengan paginasi keyset.
+8. **One-Click Status Report & Public Owner Link:** Satu klik menghasilkan ringkasan eksekutif Markdown (AI Agent + fallback template deterministik) yang langsung tersinkron ke halaman **Public Owner Link** (`/owner/:shareToken`, tanpa login, tanpa membocorkan email maupun Telegram Chat ID).
 
 ### 4 Titik Kustomisasi & 5 Pola Interaktivitas UI/UX
 - **Timeline Frappe Gantt + Ghost Bar (`.bar-ghost`):** Menampilkan bayangan jadwal usulan transparan bergaris putus-putus sebelum disetujui, serta **Dependency Highlighting** otomatis pada seluruh fase turunan terdampak.
@@ -32,8 +33,8 @@
 
 | Komponen | Teknologi | Peran |
 | :--- | :--- | :--- |
-| **Backend & Orchestrator** | Node.js (ESM), Express.js, Zod, Helmet, Express Rate Limit | REST API terpadu, engine deterministik, adapter LLM, static serving `public/` |
-| **Database** | PostgreSQL 15+ (Supabase / Neon Transaction Pooler) | 13 tabel murni **3NF**, 6 fungsi trigger integritas/subtype, 20 indeks, dan 2 SQL Views (`v_tasks_schedule`, `v_incident_impacts`) |
+| **Backend & Orchestrator** | Node.js (ESM), Express.js, Zod, Helmet, DB-backed Rate Limiter | REST API terpadu, autentikasi sesi cookie `HttpOnly`, anti-CSRF, engine deterministik, adapter LLM, static serving `public/` |
+| **Database** | PostgreSQL 15+ (Supabase / Neon Transaction Pooler) | 16 tabel (**13 tabel domain inti 3NF** + 3 tabel auth/sistem: `users`, `user_sessions`, `rate_limits`), **RLS aktif** di semua tabel, 6 fungsi trigger integritas, dan 2 SQL Views (`v_tasks_schedule`, `v_incident_impacts`) |
 | **AI Brain (LLM)** | Gemini API (`gemini-3.1-flash-lite`) + failover Groq API (`openai/gpt-oss-120b`) | Tool calling (7 provider-agnostic JSON Schema) + Template Fallback untuk laporan |
 | **Frontend & Visual** | HTML5, Tailwind CSS, Alpine.js, Frappe Gantt, ApexCharts, Marked, DOMPurify | Dashboard workspace responsif, Ghost Bar, donut chart, dan sanitasi XSS |
 | **External Channels** | Telegram Bot API, Discord Webhook (opsional), Resend API / Nodemailer SMTP | Pengingat internal otonom & email eksternal pasca-Approval Gate |
@@ -41,11 +42,11 @@
 
 ```text
 [Browser: Tailwind + Alpine.js + Frappe Gantt (.bar-ghost) + ApexCharts + DOMPurify]
-        |  (1 repositori terpadu, REST JSON seragam tanpa kendala CORS)
+        |  (1 repositori terpadu, cookie sesi HttpOnly, REST JSON seragam)
         v
-[Express.js: trust proxy -> Helmet CSP -> Rate Limit -> Zod Validator]
+[Express.js: trust proxy -> Helmet CSP -> DB Rate Limit -> CSRF & Auth -> Zod Validator]
         |
-        +--> [Services: Project / Task / Stakeholder / PublicOwner / Demo]
+        +--> [Services: Auth / Project / Task / Stakeholder / PublicOwner / Demo]
         +--> [Deterministic Cascade Engine]  (UTC inclusive math, Kahn's DAG, slack/float)
         +--> [LLM Agent Orchestrator]
         |       +--> llmAdapter (Gemini API --failover--> Groq API, AbortSignal.timeout)
@@ -110,7 +111,7 @@ npm install
 cp .env.example .env
 # (Di Windows PowerShell: Copy-Item .env.example .env)
 
-# 4. Jalankan migrasi 13 tabel 3NF + 6 trigger + 2 SQL Views + seed data demo
+# 4. Jalankan migrasi 16 tabel (13 inti 3NF + 3 auth/sistem) + RLS + trigger + views + seed demo
 npm run db:setup
 
 # 5. Jalankan unit & contract tests
@@ -121,8 +122,10 @@ npm start
 ```
 
 Buka di browser:
-- **Workspace PM:** `http://localhost:3000`
-- **Public Owner Link (Demo):** `http://localhost:3000/owner/melati-residence-demo-2026`
+- **Halaman Masuk:** `http://localhost:3000/login` (mendukung tombol 1-klik **Masuk dengan Akun Demo**)
+- **Daftar Akun PM Baru:** `http://localhost:3000/register`
+- **Workspace PM (setelah login):** `http://localhost:3000`
+- **Public Owner Link (tanpa login):** `http://localhost:3000/owner/melati-residence-demo-2026`
 - **Health Check API:** `http://localhost:3000/api/health`
 
 ### Deploy ke Vercel (Free / Hobby)
@@ -149,34 +152,42 @@ Buka di browser:
 5. Inspeksi panel **Agent Execution Trace** (klik **JSON ▼**) untuk melihat bukti pemanggilan tool asli tanpa kebocoran data sensitif.
 6. Klik **Buat Laporan (1 Klik)** lalu buka **Owner Link ↗** untuk melihat ringkasan eksekutif read-only tanpa login.
 
-### Contoh Pemanggilan REST API
+### Contoh Pemanggilan REST API (dengan Session Cookie)
 
 ```bash
+# 0. Login menggunakan akun demo & simpan cookie sesi
+curl -c cookies.txt -X POST http://localhost:3000/api/auth/demo-login
+
 # 1. Ambil workspace agregat proyek demo
-curl http://localhost:3000/api/projects/11111111-1111-4111-8111-111111111101/workspace
+curl -b cookies.txt http://localhost:3000/api/projects/11111111-1111-4111-8111-111111111101/workspace
 
 # 2. Laporkan kendala bahasa alami ke AI Agent
-curl -X POST http://localhost:3000/api/agent/projects/11111111-1111-4111-8111-111111111101/report-incident \
+curl -b cookies.txt -X POST http://localhost:3000/api/agent/projects/11111111-1111-4111-8111-111111111101/report-incident \
   -H "Content-Type: application/json" \
   -d '{"raw_text":"Hujan deras 3 hari di Blok A, pekerjaan pondasi mundur 4 hari"}'
 
 # 3. Buat laporan status eksekutif (AI + Fallback deterministik)
-curl -X POST http://localhost:3000/api/agent/projects/11111111-1111-4111-8111-111111111101/generate-report
+curl -b cookies.txt -X POST http://localhost:3000/api/agent/projects/11111111-1111-4111-8111-111111111101/generate-report
 
-# 4. Reset data demo kembali ke kondisi awal (hanya saat DEMO_MODE=true)
-curl -X POST http://localhost:3000/api/demo/reset
+# 4. Reset data demo milik akun aktif kembali ke kondisi awal (hanya saat DEMO_MODE=true)
+curl -b cookies.txt -X POST http://localhost:3000/api/demo/reset
 ```
 
 ---
 
 ## 7. Demo Credentials & Live Access
 
-- **Autentikasi:** Tidak memerlukan login (akses workspace PM langsung untuk memudahkan evaluasi juri, sesuai ruang lingkup MVP).
+- **Autentikasi Multi-User:**
+  - **Halaman Login:** `/login` (tersedia tombol 1-klik **Masuk dengan Akun Demo** saat `DEMO_MODE=true`)
+  - **Registrasi PM Baru:** `/register` (setiap akun memiliki proyek terisolasi dan dapat memuat proyek contoh sendiri)
+  - **Akun Demo Bawaan:**
+    - Email: `demo.pm@civil2pm.app`
+    - Password: `Civil2PM2026!`
 - **Data Demo Sintetis Bawaan:**
   - **Proyek:** *Klaster Melati Residence* (`11111111-1111-4111-8111-111111111101`)
-  - **Public Owner Link:** `/owner/melati-residence-demo-2026`
-  - **Pemulihan Cepat:** Gunakan tombol **Reset Demo** di bilah navigasi atas (atau `POST /api/demo/reset`).
-- **Live Deployment URL:** *(Akan diperbarui setelah proyek di-deploy ke Vercel)*
+  - **Public Owner Link (tanpa login):** `/owner/melati-residence-demo-2026`
+  - **Pemulihan Cepat:** Gunakan tombol **Reset Demo** di halaman Ringkasan (atau `POST /api/demo/reset`).
+- **Live Deployment URL:** `https://civil2-pm.vercel.app`
 
 ---
 
@@ -184,22 +195,23 @@ curl -X POST http://localhost:3000/api/demo/reset
 
 ```text
 ├── api/index.js              # Entry point Vercel Serverless Function
-├── public/                   # Frontend statis (index.html, owner.html, css/, js/)
-├── scripts/db-setup.js       # Utilitas eksekusi schema & seed PostgreSQL
+├── public/                   # Frontend statis (index.html, login.html, register.html, owner.html, css/, js/)
+├── scripts/db-setup.js       # Utilitas eksekusi schema, auth/RLS hardening & seed PostgreSQL
 ├── sql/
-│   ├── 001_schema.sql        # 13 tabel 3NF, 6 trigger integritas, 20 indeks, 2 SQL Views
-│   └── 002_seed_demo.sql     # Data demo sintetis Klaster Melati Residence
+│   ├── 001_schema.sql        # 13 tabel inti 3NF, 6 trigger integritas, 20 indeks, 2 SQL Views
+│   ├── 002_seed_demo.sql     # Data demo sintetis Klaster Melati Residence
+│   └── 003_auth_and_hardening.sql # Tabel users, user_sessions, rate_limits, owner_user_id & RLS
 ├── src/
 │   ├── app.js                # Perakitan Express (export default app, tanpa app.listen)
 │   ├── server.js             # Entry point lokal / Render + graceful shutdown
 │   ├── config/               # env.js (Zod fail-fast), db.js (cached pg.Pool)
-│   ├── middleware/           # validate.js, rateLimiter.js, errorHandler.js
-│   ├── routes/               # project, agent, public, demo, health
+│   ├── middleware/           # auth.js (session + anti-CSRF), validate.js, rateLimiter.js (DB-backed), errorHandler.js
+│   ├── routes/               # auth, project, agent, public, demo, health
 │   ├── controllers/          # Controller tipis tanpa logika bisnis/SQL
-│   ├── services/             # cascadeEngine, llmAdapter, orchestrator, approval, notification, report, CRUD
+│   ├── services/             # auth, cascadeEngine, llmAdapter, orchestrator, approval, notification, report, CRUD
 │   ├── tools/                # 7 provider-agnostic JSON schemas, Zod guardrails & handlers
-│   └── utils/                # dateUtc.js, redact.js, apiResponse.js
-├── tests/                    # Unit & HTTP contract tests (node:test)
+│   └── utils/                # password.js (scrypt), dateUtc.js, redact.js, apiResponse.js
+├── tests/                    # Unit, security & HTTP contract tests (node:test)
 ├── SETUP_CHECKLIST.md        # Panduan placeholder, .env, DB & Vercel Env Vars
 └── vercel.json               # Konfigurasi routing & serverless function Vercel
 ```

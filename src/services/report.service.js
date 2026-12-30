@@ -56,13 +56,13 @@ export function buildFallbackReportMarkdown({ project, metrics, tasks, recentInc
   ].join('\n');
 }
 
-export async function generateStatusReport(projectId) {
+export async function generateStatusReport(projectId, userId) {
   const projRes = await query(
     `SELECT p.*, pt.label AS project_type_label
      FROM projects p
      JOIN project_types pt ON pt.code = p.project_type_code
-     WHERE p.id = $1`,
-    [projectId]
+     WHERE p.id = $1 AND p.owner_user_id = $2`,
+    [projectId, userId]
   );
 
   if (projRes.rowCount === 0) {

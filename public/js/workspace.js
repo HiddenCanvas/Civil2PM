@@ -39,6 +39,7 @@
       loading: true,
       busyAction: '',
       demoMode: true,
+      currentUser: null,
       toasts: [],
       projectTypes: [],
       projects: [],
@@ -150,6 +151,13 @@
 
         this.loading = true;
         try {
+          const meRes = await global.Civil2PMApi.authMe().catch(() => null);
+          if (!meRes?.data?.authenticated) {
+            global.location.replace('/login');
+            return;
+          }
+          this.currentUser = meRes.data.user;
+
           const [healthRes, typesRes, projRes] = await Promise.all([
             global.Civil2PMApi.getHealth().catch(() => null),
             global.Civil2PMApi.getProjectTypes().catch(() => ({ data: [] })),
@@ -170,9 +178,65 @@
             await this.loadActiveProject();
           }
         } catch (err) {
-          this.notify('error', `Gagal memuat data awal: ${err.message}`);
+          this.handleApiError(err, 'Gagal memuat data awal');
         } finally {
           this.loading = false;
+        }
+      },
+
+      handleApiError(err, prefix = '') {
+        if (err?.status === 401 || err?.code === 'UNAUTHORIZED') {
+          global.location.replace('/login');
+          return;
+        }
+        const msg = err?.message || 'Terjadi kesalahan pada server.';
+        this.notify('error', prefix ? `${prefix}: ${msg}` : msg);
+      },
+
+      async logoutUser() {
+        this.busyAction = 'logout';
+        try {
+          await global.Civil2PMApi.authLogout().catch(() => null);
+          try {
+            global.localStorage?.removeItem('civil2pm_active_project');
+          } catch {}
+          global.location.replace('/login');
+        } finally {
+          this.busyAction = '';
+        }
+      },
+
+      async deleteActiveProject() {
+        const name = this.workspace?.project?.name || 'proyek ini';
+        if (
+          !global.confirm(
+            `Hapus proyek "${name}" secara permanen? Seluruh fase pekerjaan, log agen, dan riwayat persetujuannya akan ikut terhapus.`
+          )
+        ) {
+          return;
+        }
+        this.busyAction = 'delete-project';
+        try {
+          await global.Civil2PMApi.deleteProject(this.activeProjectId);
+          this.settingsModalOpen = false;
+          this.notify('success', `Proyek "${name}" berhasil dihapus.`);
+          await this.refreshProjectList();
+          const nextId = this.projects[0]?.id || null;
+          if (nextId) {
+            await this.selectProject(nextId);
+          } else {
+            this.activeProjectId = null;
+            this.workspace = null;
+            this.approvals = [];
+            this.agentLogs = [];
+            try {
+              global.localStorage?.removeItem('civil2pm_active_project');
+            } catch {}
+          }
+        } catch (err) {
+          this.handleApiError(err);
+        } finally {
+          this.busyAction = '';
         }
       },
 
@@ -230,7 +294,7 @@
             this.renderVisuals();
           });
         } catch (err) {
-          this.notify('error', `Gagal memuat workspace proyek: ${err.message}`);
+          this.handleApiError(err, 'Gagal memuat workspace proyek');
         }
       },
 
@@ -369,7 +433,7 @@
           );
           await this.loadActiveProject();
         } catch (err) {
-          this.notify('error', err.message);
+          this.handleApiError(err);
           if (err.code === 'VERSION_CONFLICT') {
             await this.loadActiveProject();
           }
@@ -468,7 +532,7 @@
           this.taskDrawerOpen = false;
           await this.loadActiveProject();
         } catch (err) {
-          this.notify('error', err.message);
+          this.handleApiError(err);
         } finally {
           this.busyAction = '';
         }
@@ -485,7 +549,7 @@
           this.notify('success', `Fase "${task.title}" dihapus.`);
           await this.loadActiveProject();
         } catch (err) {
-          this.notify('error', err.message);
+          this.handleApiError(err);
         } finally {
           this.busyAction = '';
         }
@@ -528,7 +592,7 @@
             this.$nextTick(() => this.scrollToApprovalGate());
           }
         } catch (err) {
-          this.notify('error', err.message);
+          this.handleApiError(err);
         } finally {
           this.busyAction = '';
         }
@@ -547,7 +611,7 @@
           this.notify('success', `AI Re-Adjust selesai: ${res.data.change_summary}`);
           await this.loadActiveProject();
         } catch (err) {
-          this.notify('error', err.message);
+          this.handleApiError(err);
         } finally {
           this.busyAction = '';
         }
@@ -562,7 +626,7 @@
           this.notify('success', `Laporan status terbaru berhasil dibuat (${source}).`);
           await this.loadActiveProject();
         } catch (err) {
-          this.notify('error', err.message);
+          this.handleApiError(err);
         } finally {
           this.busyAction = '';
         }
@@ -629,7 +693,7 @@
               : 'Proyek manual berhasil dibuat.'
           );
         } catch (err) {
-          this.notify('error', err.message);
+          this.handleApiError(err);
         } finally {
           this.busyAction = '';
         }
@@ -646,7 +710,7 @@
           this.approvals = res.data || [];
           this.syncApprovalEdits();
         } catch (err) {
-          this.notify('error', err.message);
+          this.handleApiError(err);
         }
       },
 
@@ -700,19 +764,29 @@
             payload.edited_body = edit.edited_body;
           }
 
-          await global.Civil2PMApi.decideApproval(this.activeProjectId, approval.id, payload);
+          const res = await global.Civil2PMApi.decideApproval(
+            this.activeProjectId,
+            approval.id,
+            payload
+          );
 
           if (decision === 'REJECT') {
             this.notify('info', `Usulan ${approval.action_type} ditolak. Tidak ada perubahan dieksekusi.`);
           } else if (approval.action_type === 'SCHEDULE_RESYNC') {
-            this.notify('success', 'Jadwal resmi proyek berhasil diperbarui sesuai persetujuan PM!');
+            const syncedCount = Number(res?.data?.synced_email_draft_count || 0);
+            this.notify(
+              'success',
+              syncedCount > 0
+                ? `Jadwal resmi proyek diperbarui + ${syncedCount} draf email eksternal otomatis disinkronkan ke tanggal baru.`
+                : 'Jadwal resmi proyek berhasil diperbarui sesuai persetujuan PM!'
+            );
           } else {
             this.notify('success', 'Email resmi berhasil dikirim ke stakeholder eksternal!');
           }
 
           await this.loadActiveProject();
         } catch (err) {
-          this.notify('error', err.message);
+          this.handleApiError(err);
           // Refresh agar status FAILED & tombol Retry langsung muncul jika pengiriman email gagal
           await this.loadActiveProject();
         } finally {
@@ -739,7 +813,7 @@
           this.logsNextCursor = res.meta?.next_cursor || null;
           this.logsHasMore = Boolean(res.meta?.has_more);
         } catch (err) {
-          this.notify('error', err.message);
+          this.handleApiError(err);
         } finally {
           this.busyAction = '';
         }
@@ -763,7 +837,7 @@
           await this.refreshProjectList();
           await this.loadActiveProject();
         } catch (err) {
-          this.notify('error', err.message);
+          this.handleApiError(err);
         } finally {
           this.busyAction = '';
         }
@@ -779,7 +853,7 @@
           this.notify('success', 'Token Public Owner Link berhasil diperbarui.');
           await this.loadActiveProject();
         } catch (err) {
-          this.notify('error', err.message);
+          this.handleApiError(err);
         } finally {
           this.busyAction = '';
         }
@@ -807,6 +881,12 @@
           telegram_chat_id: st.telegram_chat_id || '',
           is_active: Boolean(st.is_active),
         };
+        this.$nextTick(() => {
+          global.document.getElementById('stakeholder-form-section')?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center',
+          });
+        });
       },
 
       resetStakeholderForm() {
@@ -848,7 +928,7 @@
           this.resetStakeholderForm();
           await this.loadActiveProject();
         } catch (err) {
-          this.notify('error', err.message);
+          this.handleApiError(err);
         } finally {
           this.busyAction = '';
         }
@@ -862,7 +942,7 @@
           this.notify('success', `Stakeholder "${st.name}" dihapus dari proyek.`);
           await this.loadActiveProject();
         } catch (err) {
-          this.notify('error', err.message);
+          this.handleApiError(err);
         } finally {
           this.busyAction = '';
         }
@@ -883,7 +963,7 @@
           await this.refreshProjectList();
           await this.selectProject(res.data.project_id);
         } catch (err) {
-          this.notify('error', err.message);
+          this.handleApiError(err);
         } finally {
           this.busyAction = '';
         }

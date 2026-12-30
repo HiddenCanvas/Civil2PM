@@ -14,7 +14,7 @@ const SENSITIVE_KEY_PATTERNS = [
 
 const EMAIL_RE = /\b([A-Za-z0-9._%+-]{1,64})@([A-Za-z0-9.-]+\.[A-Za-z]{2,})\b/g;
 const BEARER_RE = /\b(Bearer\s+)[A-Za-z0-9._~+/-]+=*/gi;
-const API_KEY_PREFIX_RE = /\b(AIza[0-9A-Za-z_-]{20,}|gsk_[0-9A-Za-z]{20,}|re_[0-9A-Za-z_]{16,}|\d{7,12}:[A-Za-z0-9_-]{25,})\b/g;
+const API_KEY_PREFIX_RE = /\b(AIza[0-9A-Za-z_-]{20,}|AQ\.[0-9A-Za-z_-]{20,}|gsk_[0-9A-Za-z]{20,}|re_[0-9A-Za-z_]{16,}|\d{7,12}:[A-Za-z0-9_-]{25,})\b/g;
 const POSTGRES_URI_RE = /\bpostgres(?:ql)?:\/\/[^\s"'`]+/gi;
 
 const MAX_DEPTH = 8;

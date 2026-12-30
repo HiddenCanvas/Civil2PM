@@ -18,10 +18,11 @@ export async function listProjectTypes() {
   return rows;
 }
 
-export async function listProjects() {
+export async function listProjects(userId) {
   const { rows } = await query(
     `SELECT
        p.id,
+       p.owner_user_id,
        p.project_type_code,
        pt.label AS project_type_label,
        p.name,
@@ -63,8 +64,10 @@ export async function listProjects() {
        WHERE papp.status = 'PENDING'
        GROUP BY ar.project_id
      ) pa ON pa.project_id = p.id
+     WHERE p.owner_user_id = $1
      ORDER BY p.is_demo_seed DESC, p.created_at DESC
-     LIMIT 50`
+     LIMIT 50`,
+    [userId]
   );
 
   return rows.map((row) => ({
@@ -75,7 +78,7 @@ export async function listProjects() {
   }));
 }
 
-export async function createProject(payload) {
+export async function createProject(userId, payload) {
   return withTransaction(async (client) => {
     const typeRes = await client.query('SELECT code FROM project_types WHERE code = $1', [
       payload.project_type_code,
@@ -91,12 +94,13 @@ export async function createProject(payload) {
     const shareToken = generateShareToken();
     const insertProject = await client.query(
       `INSERT INTO projects (
-         project_type_code, name, unit_spec, start_date, target_end_date,
+         owner_user_id, project_type_code, name, unit_spec, start_date, target_end_date,
          daily_operational_cost, special_constraints, auto_internal_alert, public_share_token
        )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        RETURNING *`,
       [
+        userId,
         payload.project_type_code,
         payload.name,
         payload.unit_spec,
@@ -135,13 +139,13 @@ export async function createProject(payload) {
   });
 }
 
-export async function getProjectWorkspace(projectId) {
+export async function getProjectWorkspace(projectId, userId) {
   const projRes = await query(
     `SELECT p.*, pt.label AS project_type_label
      FROM projects p
      JOIN project_types pt ON pt.code = p.project_type_code
-     WHERE p.id = $1`,
-    [projectId]
+     WHERE p.id = $1 AND p.owner_user_id = $2`,
+    [projectId, userId]
   );
 
   if (projRes.rowCount === 0) {
@@ -333,8 +337,9 @@ export async function getProjectWorkspace(projectId) {
   const pendingIncidents = incidentsRes.rows.filter(
     (inc) => inc.approval_status === 'PENDING'
   );
+  // Biaya operasional harian bersifat project-wide; ambil eksposur maksimum aktif agar tidak terganda
   const activeCostRisk = pendingIncidents.reduce(
-    (sum, inc) => sum + Number(inc.estimated_cost_impact || inc.direct_task_cost_risk || 0),
+    (max, inc) => Math.max(max, Number(inc.estimated_cost_impact || inc.direct_task_cost_risk || 0)),
     0
   );
 
@@ -379,7 +384,7 @@ export async function getProjectWorkspace(projectId) {
   };
 }
 
-export async function updateProject(projectId, updates) {
+export async function updateProject(projectId, userId, updates) {
   const allowedFields = [
     'name',
     'unit_spec',
@@ -404,11 +409,11 @@ export async function updateProject(projectId, updates) {
     throw new AppError(400, 'EMPTY_UPDATE', 'Tidak ada field yang diubah.');
   }
 
-  params.push(projectId);
+  params.push(projectId, userId);
   const { rows, rowCount } = await query(
     `UPDATE projects
      SET ${setClauses.join(', ')}
-     WHERE id = $${params.length}
+     WHERE id = $${params.length - 1} AND owner_user_id = $${params.length}
      RETURNING *`,
     params
   );
@@ -425,14 +430,29 @@ export async function updateProject(projectId, updates) {
   };
 }
 
-export async function rotateShareToken(projectId) {
+export async function deleteProject(projectId, userId) {
+  const { rows, rowCount } = await query(
+    `DELETE FROM projects
+     WHERE id = $1 AND owner_user_id = $2
+     RETURNING id, name`,
+    [projectId, userId]
+  );
+
+  if (rowCount === 0) {
+    throw new AppError(404, 'PROJECT_NOT_FOUND', 'Proyek tidak ditemukan.');
+  }
+
+  return rows[0];
+}
+
+export async function rotateShareToken(projectId, userId) {
   const nextToken = generateShareToken();
   const { rows, rowCount } = await query(
     `UPDATE projects
      SET public_share_token = $1
-     WHERE id = $2
+     WHERE id = $2 AND owner_user_id = $3
      RETURNING id, public_share_token, updated_at`,
-    [nextToken, projectId]
+    [nextToken, projectId, userId]
   );
 
   if (rowCount === 0) {
@@ -445,10 +465,10 @@ export async function rotateShareToken(projectId) {
   };
 }
 
-export async function listProjectApprovals(projectId, { status = 'PENDING' } = {}) {
+export async function listProjectApprovals(projectId, userId, { status = 'PENDING' } = {}) {
   const projCheck = await query(
-    'SELECT id, daily_operational_cost FROM projects WHERE id = $1',
-    [projectId]
+    'SELECT id, daily_operational_cost FROM projects WHERE id = $1 AND owner_user_id = $2',
+    [projectId, userId]
   );
   if (projCheck.rowCount === 0) {
     throw new AppError(404, 'PROJECT_NOT_FOUND', 'Proyek tidak ditemukan.');
@@ -637,8 +657,11 @@ function decodeCursor(cursorStr) {
   }
 }
 
-export async function listProjectAgentLogs(projectId, { cursor, limit = 30 } = {}) {
-  const projCheck = await query('SELECT id FROM projects WHERE id = $1', [projectId]);
+export async function listProjectAgentLogs(projectId, userId, { cursor, limit = 30 } = {}) {
+  const projCheck = await query(
+    'SELECT id FROM projects WHERE id = $1 AND owner_user_id = $2',
+    [projectId, userId]
+  );
   if (projCheck.rowCount === 0) {
     throw new AppError(404, 'PROJECT_NOT_FOUND', 'Proyek tidak ditemukan.');
   }

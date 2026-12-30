@@ -5,6 +5,7 @@ export async function decideApproval(req, res, next) {
   try {
     const result = await approvalService.decideApproval(
       req.validated.params.id,
+      req.user.id,
       req.validated.params.aid,
       req.validated.body
     );

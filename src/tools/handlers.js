@@ -84,7 +84,7 @@ function matchStakeholderByRole(stakeholders, recommendedRole) {
  * Menulis proyek baru + stakeholder awal + WBS berantai (mapping temp_key -> UUID asli DB)
  * dalam 1 transaksi PostgreSQL setelah validasi Kahn's DAG & kalkulasi tanggal UTC deterministik.
  */
-export async function handleCreateProjectWbs(client, { projectPayload, wbsArgs }) {
+export async function handleCreateProjectWbs(client, { userId, projectPayload, wbsArgs }) {
   const typeRes = await client.query('SELECT code FROM project_types WHERE code = $1', [
     projectPayload.project_type_code,
   ]);
@@ -144,12 +144,13 @@ export async function handleCreateProjectWbs(client, { projectPayload, wbsArgs }
   const shareToken = generateShareToken();
   const projectRes = await client.query(
     `INSERT INTO projects (
-       project_type_code, name, unit_spec, start_date, target_end_date,
+       owner_user_id, project_type_code, name, unit_spec, start_date, target_end_date,
        daily_operational_cost, special_constraints, auto_internal_alert, public_share_token
      )
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
      RETURNING *`,
     [
+      userId,
       projectPayload.project_type_code,
       projectPayload.name,
       projectPayload.unit_spec,

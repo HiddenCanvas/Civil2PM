@@ -36,6 +36,7 @@ test('redact: menyamarkan email, telegram_chat_id, dan API key dalam payload nes
     telegram_chat_id: '123456789',
     nested: {
       gemini_api_key: ['AIza', 'SyDummySecretValue123456789012345'].join(''),
+      auth_key_text: `Key: ${['AQ.', 'Ab8RN6TestFixture000000000000000'].join('')}`,
       note: 'Hubungi admin@konstruksi.id atau Bearer secretToken12345',
       safe_number: 4,
     },
@@ -45,6 +46,7 @@ test('redact: menyamarkan email, telegram_chat_id, dan API key dalam payload nes
   assert.equal(redacted.recipient_email, 'de***@example.com');
   assert.equal(redacted.telegram_chat_id, '[REDACTED_CHAT_ID]');
   assert.equal(redacted.nested.gemini_api_key, '[REDACTED]');
+  assert.equal(redacted.nested.auth_key_text, 'Key: [REDACTED_KEY]');
   assert.match(redacted.nested.note, /ad\*\*\*@konstruksi\.id/);
   assert.match(redacted.nested.note, /Bearer \[REDACTED_TOKEN\]/);
   assert.equal(redacted.nested.safe_number, 4);

@@ -7,6 +7,7 @@
     };
 
     const response = await fetch(path, {
+      credentials: 'same-origin',
       ...options,
       headers,
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
@@ -36,11 +37,21 @@
   global.Civil2PMApi = {
     getHealth: () => request('/api/health'),
     getProjectTypes: () => request('/api/project-types'),
+
+    // Auth endpoints
+    authMe: () => request('/api/auth/me'),
+    authRegister: (body) => request('/api/auth/register', { method: 'POST', body }),
+    authLogin: (body) => request('/api/auth/login', { method: 'POST', body }),
+    authDemoLogin: () => request('/api/auth/demo-login', { method: 'POST' }),
+    authLogout: () => request('/api/auth/logout', { method: 'POST' }),
+
     listProjects: () => request('/api/projects'),
     createProject: (body) => request('/api/projects', { method: 'POST', body }),
     getWorkspace: (projectId) => request(`/api/projects/${encodeURIComponent(projectId)}/workspace`),
     updateProject: (projectId, body) =>
       request(`/api/projects/${encodeURIComponent(projectId)}`, { method: 'PATCH', body }),
+    deleteProject: (projectId) =>
+      request(`/api/projects/${encodeURIComponent(projectId)}`, { method: 'DELETE' }),
     rotateShareToken: (projectId) =>
       request(`/api/projects/${encodeURIComponent(projectId)}/share-token/rotate`, {
         method: 'POST',
