@@ -46,10 +46,10 @@
     </template>
   </div>
 
-  <!-- Top Navigation: Single Clean Header + 5 Classified Views -->
+  <!-- Top Navigation: Full-Width Clean Header + 5 Classified Views -->
   <header class="sticky top-0 z-30 bg-white border-b border-slate-200">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-4 min-w-0">
+    <div class="w-full px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 shrink-0">
         <button
           type="button"
           @click="setActiveTab('ringkasan')"
@@ -60,7 +60,7 @@
 
         <select
           x-show="projects.length > 0"
-          class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-900 focus:outline-none focus:border-[#0f4c81] max-w-[210px]"
+          class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-900 focus:outline-none focus:border-[#0f4c81] w-[170px] sm:w-[215px] truncate"
           :value="activeProjectId"
           @change="selectProject($event.target.value)"
           aria-label="Pilih Proyek"
@@ -71,8 +71,8 @@
         </select>
       </div>
 
-      <!-- Desktop Classified Tabs -->
-      <nav x-show="workspace" class="hidden lg:flex items-center gap-6" aria-label="Navigasi Utama">
+      <!-- Desktop Classified Tabs (shows inline only when viewport has ample width) -->
+      <nav x-show="workspace" class="hidden xl:flex items-center gap-5 shrink-0" aria-label="Navigasi Utama">
         <button type="button" @click="setActiveTab('ringkasan')" class="nav-tab" :class="activeTab === 'ringkasan' && 'nav-tab-active'">
           Ringkasan
         </button>
@@ -105,7 +105,7 @@
         </a>
         <span
           x-show="currentUser"
-          class="hidden xl:inline text-xs font-medium text-slate-600 max-w-[140px] truncate pr-1"
+          class="hidden 2xl:inline text-xs font-medium text-slate-600 max-w-[140px] truncate pr-1"
           :title="currentUser?.email"
           x-text="currentUser?.full_name"
         ></span>
@@ -131,9 +131,9 @@
       </div>
     </div>
 
-    <!-- Mobile / Tablet Tab Strip -->
-    <div x-show="workspace" class="lg:hidden border-t border-slate-200 overflow-x-auto">
-      <div class="max-w-6xl mx-auto px-4 flex items-center gap-5">
+    <!-- Compact / Laptop & Tablet Tab Strip -->
+    <div x-show="workspace" class="xl:hidden border-t border-slate-200 overflow-x-auto">
+      <div class="w-full px-4 sm:px-6 lg:px-8 flex items-center gap-6">
         <button type="button" @click="setActiveTab('ringkasan')" class="nav-tab !h-11" :class="activeTab === 'ringkasan' && 'nav-tab-active'">
           Ringkasan
         </button>

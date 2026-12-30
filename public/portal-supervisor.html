@@ -42,13 +42,13 @@
   </div>
 
   <header class="sticky top-0 z-30 bg-white border-b border-slate-200">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-3 min-w-0">
+    <div class="w-full px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 shrink-0">
         <span class="text-base font-bold tracking-tight text-slate-900 shrink-0">Civil2PM</span>
-        <span class="status-tag bg-slate-100 text-slate-800 shrink-0">Pengawas Lapangan</span>
+        <span class="status-tag bg-slate-100 text-slate-800 shrink-0 hidden sm:inline-flex">Pengawas Lapangan</span>
         <select
           x-show="projects.length > 0"
-          class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-900 focus:outline-none focus:border-[#0f4c81] max-w-[200px]"
+          class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-900 focus:outline-none focus:border-[#0f4c81] w-[170px] sm:w-[215px] truncate"
           :value="activeProjectId"
           @change="selectProject($event.target.value)"
           aria-label="Pilih Proyek"
@@ -59,7 +59,7 @@
         </select>
       </div>
 
-      <nav x-show="workspace" class="hidden md:flex items-center gap-6" aria-label="Navigasi Pengawas">
+      <nav x-show="workspace" class="hidden lg:flex items-center gap-6 shrink-0" aria-label="Navigasi Pengawas">
         <button type="button" @click="setActiveTab('lapangan')" class="nav-tab" :class="activeTab === 'lapangan' && 'nav-tab-active'">
           Lapor &amp; Progres Lapangan
         </button>
@@ -69,14 +69,14 @@
       </nav>
 
       <div class="flex items-center gap-2 shrink-0">
-        <span x-show="currentUser" class="hidden lg:inline text-xs font-medium text-slate-600" x-text="currentUser?.full_name"></span>
+        <span x-show="currentUser" class="hidden xl:inline text-xs font-medium text-slate-600" x-text="currentUser?.full_name"></span>
         <button type="button" @click="logoutUser()" :disabled="busyAction === 'logout'" class="btn-secondary !px-3">
           Keluar
         </button>
       </div>
     </div>
 
-    <div x-show="workspace" class="md:hidden border-t border-slate-200 px-4 flex items-center gap-5">
+    <div x-show="workspace" class="lg:hidden border-t border-slate-200 px-4 sm:px-6 flex items-center gap-5">
       <button type="button" @click="setActiveTab('lapangan')" class="nav-tab !h-11" :class="activeTab === 'lapangan' && 'nav-tab-active'">
         Lapor &amp; Progres
       </button>
