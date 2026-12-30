@@ -46,7 +46,7 @@ export function getHomePathForRole(role) {
     case 'CONTRACTOR':
       return '/portal/contractor';
     default:
-      return '/';
+      return '/workspace';
   }
 }
 

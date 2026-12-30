@@ -27,7 +27,7 @@
             role: 'PM',
             label: 'Project Manager',
             email: 'demo.pm@civil2pm.app',
-            portal: '/',
+            portal: '/workspace',
             desc: 'Kontrol penuh jadwal proyek, AI WBS, AI Re-Adjust, Approval Gate (HITL), dan kelola anggota.',
           },
           {
@@ -67,7 +67,7 @@
           this.demoLoadingRole = role;
           try {
             const res = await window.Civil2PMApi.authDemoLogin(role);
-            window.location.replace(res.data?.user?.home_path || '/');
+            window.location.replace(res.data?.user?.home_path || '/workspace');
           } catch (err) {
             this.errorMessage = err.message || 'Gagal masuk ke akun demo.';
           } finally {

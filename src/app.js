@@ -67,9 +67,15 @@ app.use(express.urlencoded({ extended: false, limit: '64kb' }));
 // Penyajian static frontend dari public/ (1 repositori terpadu tanpa CORS)
 app.use(express.static(publicDir));
 
-// Rute halaman Auth & Public Owner Link agar cocok di lokal/Render maupun Vercel rewrite
+// Rute halaman Auth, Workspace PM, Portal Peran & Public Owner Link
 app.get('/login', (_req, res, next) => {
-  res.sendFile(path.join(publicDir, 'login.html'), (err) => {
+  res.sendFile(path.join(publicDir, 'index.html'), (err) => {
+    if (err) next();
+  });
+});
+
+app.get('/workspace', (_req, res, next) => {
+  res.sendFile(path.join(publicDir, 'workspace.html'), (err) => {
     if (err) next();
   });
 });

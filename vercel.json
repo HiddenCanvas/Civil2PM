@@ -13,7 +13,15 @@
     },
     {
       "source": "/login",
-      "destination": "/login.html"
+      "destination": "/index.html"
+    },
+    {
+      "source": "/login.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/workspace",
+      "destination": "/workspace.html"
     },
     {
       "source": "/register",

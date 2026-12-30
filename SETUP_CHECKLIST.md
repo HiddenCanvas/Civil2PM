@@ -51,7 +51,7 @@ Output yang diharapkan:
 
 5 Akun Demo Multi-Role bawaan yang langsung aktif (Password semua akun: **`Civil2PM2026!`**):
 - **Administrator Sistem (`ADMIN`):** `admin@civil2pm.app` → `/portal/admin` (CRUD akun global)
-- **Project Manager (`PM`):** `demo.pm@civil2pm.app` → `/`
+- **Project Manager (`PM`):** `demo.pm@civil2pm.app` → `/workspace`
 - **Pengawas Lapangan (`SUPERVISOR`):** `pengawas@civil2pm.app` → `/portal/supervisor`
 - **Pemilik Proyek (`OWNER`):** `owner@civil2pm.app` → `/portal/owner`
 - **Subkontraktor (`CONTRACTOR`):** `subkon@civil2pm.app` → `/portal/contractor`

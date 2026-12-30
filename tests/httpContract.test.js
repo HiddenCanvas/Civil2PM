@@ -49,14 +49,21 @@ test('HTTP Contract: validasi Zod pada public route & proteksi auth 401 pada rou
   assert.equal(unauthJson.error.code, 'UNAUTHORIZED');
 });
 
-test('Frontend Static Serving: dashboard, /owner/:token, CSS .bar-ghost, dan DOMPurify tersedia', async () => {
-  const indexRes = await fetch(`${baseUrl}/`);
-  assert.equal(indexRes.status, 200);
-  const indexHtml = await indexRes.text();
-  assert.match(indexHtml, /civil2pmWorkspace/);
-  assert.match(indexHtml, /frappe-gantt/);
-  assert.match(indexHtml, /apexcharts/);
-  assert.match(indexHtml, /dompurify/);
+test('Frontend Static Serving: / langsung menampilkan Login, /workspace memuat PM dashboard, /demo & /owner/:token tersedia', async () => {
+  const rootRes = await fetch(`${baseUrl}/`);
+  assert.equal(rootRes.status, 200);
+  const rootHtml = await rootRes.text();
+  assert.match(rootHtml, /civil2pmLogin/);
+  assert.doesNotMatch(rootHtml, /civil2pmWorkspace/);
+  assert.doesNotMatch(rootHtml, /pengawas@civil2pm\.app/);
+
+  const wsRes = await fetch(`${baseUrl}/workspace`);
+  assert.equal(wsRes.status, 200);
+  const wsHtml = await wsRes.text();
+  assert.match(wsHtml, /civil2pmWorkspace/);
+  assert.match(wsHtml, /frappe-gantt/);
+  assert.match(wsHtml, /apexcharts/);
+  assert.match(wsHtml, /dompurify/);
 
   const ownerRes = await fetch(`${baseUrl}/owner/melati-residence-demo-2026`);
   assert.equal(ownerRes.status, 200);

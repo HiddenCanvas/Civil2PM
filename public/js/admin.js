@@ -77,7 +77,7 @@
             return;
           }
           if (meRes.data.user.role !== 'ADMIN') {
-            global.location.replace(meRes.data.user.home_path || '/');
+            global.location.replace(meRes.data.user.home_path || '/workspace');
             return;
           }
           this.currentUser = meRes.data.user;

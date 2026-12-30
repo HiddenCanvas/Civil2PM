@@ -84,7 +84,7 @@
 
           const user = meRes.data.user;
           if (user.role !== this.expectedRole) {
-            global.location.replace(user.home_path || '/');
+            global.location.replace(user.home_path || '/workspace');
             return;
           }
           this.currentUser = user;

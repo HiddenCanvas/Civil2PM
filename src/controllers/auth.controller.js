@@ -18,11 +18,15 @@ export async function register(req, res, next) {
 
 export async function login(req, res, next) {
   try {
+    const prevToken = extractSessionToken(req);
     const { user, sessionToken } = await authService.loginUser({
       ...req.validated.body,
       userAgent: req.get('user-agent'),
       ipAddress: req.ip,
     });
+    if (prevToken) {
+      await authService.logoutSession(prevToken).catch(() => {});
+    }
     authService.setSessionCookie(res, sessionToken);
     return sendSuccess(res, { user });
   } catch (err) {
@@ -32,12 +36,16 @@ export async function login(req, res, next) {
 
 export async function demoLogin(req, res, next) {
   try {
+    const prevToken = extractSessionToken(req);
     const role = req.validated?.body?.role || 'PM';
     const { user, sessionToken } = await authService.loginDemoAccount({
       role,
       userAgent: req.get('user-agent'),
       ipAddress: req.ip,
     });
+    if (prevToken) {
+      await authService.logoutSession(prevToken).catch(() => {});
+    }
     authService.setSessionCookie(res, sessionToken);
     return sendSuccess(res, { user });
   } catch (err) {

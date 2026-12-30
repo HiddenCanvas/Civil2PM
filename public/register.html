@@ -30,7 +30,7 @@
           try {
             const meRes = await window.Civil2PMApi.authMe().catch(() => null);
             if (meRes?.data?.authenticated) {
-              window.location.replace(meRes.data.user?.home_path || '/');
+              window.location.replace(meRes.data.user?.home_path || '/workspace');
             }
           } catch {}
         },
@@ -54,7 +54,7 @@
               email: this.email.trim(),
               password: this.password,
             });
-            window.location.replace(res.data?.user?.home_path || '/');
+            window.location.replace(res.data?.user?.home_path || '/workspace');
           } catch (err) {
             this.errorMessage = err.message || 'Gagal membuat akun.';
           } finally {
