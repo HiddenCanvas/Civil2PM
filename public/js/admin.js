@@ -14,10 +14,12 @@
 
   global.civil2pmAdmin = function civil2pmAdmin() {
     return {
+      activeTab: 'users', // 'users' | 'projects'
       loading: true,
       busyAction: '',
       currentUser: null,
       users: [],
+      projects: [],
       summary: {
         total_users: 0,
         active_users: 0,
@@ -81,11 +83,20 @@
             return;
           }
           this.currentUser = meRes.data.user;
-          await this.loadUsers();
+          await Promise.all([this.loadUsers(), this.loadProjects()]);
         } catch (err) {
           this.handleApiError(err, 'Gagal memuat panel admin');
         } finally {
           this.loading = false;
+        }
+      },
+
+      async loadProjects() {
+        try {
+          const res = await global.Civil2PMApi.adminListProjects();
+          this.projects = res.data || [];
+        } catch (err) {
+          this.handleApiError(err, 'Gagal memuat ringkasan proyek');
         }
       },
 

@@ -43,8 +43,23 @@
       </div>
 
       <nav class="hidden sm:flex items-center gap-6" aria-label="Navigasi Admin">
-        <a href="/portal/admin" class="nav-tab nav-tab-active">Manajemen Akun</a>
-        <a href="/workspace" class="nav-tab">Workspace PM</a>
+        <button
+          type="button"
+          @click="activeTab = 'users'"
+          class="nav-tab"
+          :class="activeTab === 'users' && 'nav-tab-active'"
+        >
+          Manajemen Akun
+        </button>
+        <button
+          type="button"
+          @click="activeTab = 'projects'; loadProjects()"
+          class="nav-tab"
+          :class="activeTab === 'projects' && 'nav-tab-active'"
+        >
+          <span>Ringkasan Proyek</span>
+          <span class="status-tag bg-slate-100 text-slate-800" x-text="projects.length"></span>
+        </button>
       </nav>
 
       <div class="flex items-center gap-2 shrink-0">
@@ -54,6 +69,15 @@
         </button>
       </div>
     </div>
+
+    <div class="sm:hidden border-t border-slate-200 px-4 flex items-center gap-5">
+      <button type="button" @click="activeTab = 'users'" class="nav-tab !h-11" :class="activeTab === 'users' && 'nav-tab-active'">
+        Manajemen Akun
+      </button>
+      <button type="button" @click="activeTab = 'projects'; loadProjects()" class="nav-tab !h-11" :class="activeTab === 'projects' && 'nav-tab-active'">
+        Ringkasan Proyek
+      </button>
+    </div>
   </header>
 
   <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8" x-cloak>
@@ -61,7 +85,7 @@
       <div class="py-24 text-center text-sm text-slate-600">Memuat manajemen akun global...</div>
     </template>
 
-    <div x-show="!loading" class="space-y-8">
+    <div x-show="!loading && activeTab === 'users'" class="space-y-8">
       <!-- Page Header + Single Primary CTA -->
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-slate-200">
         <div>
@@ -219,6 +243,60 @@
                       Hapus
                     </button>
                   </div>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 2: RINGKASAN SEMUA PROYEK DI SISTEM (READ-ONLY MONITORING) -->
+    <div x-show="!loading && activeTab === 'projects'" class="space-y-6">
+      <div class="pb-5 border-b border-slate-200">
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Ringkasan Proyek Aktif di Platform</h1>
+        <p class="text-sm text-slate-600 mt-1">
+          Pemantauan lintas akun secara read-only. Pengelolaan jadwal dan persetujuan tetap berada di bawah kendali masing-masing Project Manager.
+        </p>
+      </div>
+
+      <div class="section-surface overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead class="bg-slate-50 text-slate-700 border-b border-slate-200 text-xs">
+            <tr>
+              <th class="py-3 px-4 font-semibold">Proyek</th>
+              <th class="py-3 px-4 font-semibold">Pemilik (PM)</th>
+              <th class="py-3 px-4 font-semibold">Fase</th>
+              <th class="py-3 px-4 font-semibold">Progres</th>
+              <th class="py-3 px-4 font-semibold">Estimasi Selesai</th>
+              <th class="py-3 px-4 font-semibold text-right">Antrean HITL</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200 text-xs">
+            <template x-if="projects.length === 0">
+              <tr>
+                <td colspan="6" class="py-8 text-center text-sm text-slate-600">Belum ada proyek di database.</td>
+              </tr>
+            </template>
+            <template x-for="p in projects" :key="p.id">
+              <tr>
+                <td class="py-3.5 px-4">
+                  <div class="font-semibold text-slate-900 text-sm" x-text="p.name"></div>
+                  <div class="text-xs text-slate-600 mt-0.5" x-text="`${p.project_type_label} — ${p.unit_spec}`"></div>
+                </td>
+                <td class="py-3.5 px-4">
+                  <div class="font-medium text-slate-900" x-text="p.owner_name"></div>
+                  <div class="font-mono-code text-[11px] text-slate-600" x-text="p.owner_email"></div>
+                </td>
+                <td class="py-3.5 px-4 whitespace-nowrap text-slate-700" x-text="`${p.completed_count}/${p.total_tasks} selesai (${p.member_count} anggota)`"></td>
+                <td class="py-3.5 px-4 font-semibold text-slate-900 whitespace-nowrap" x-text="`${p.overall_progress_pct}%`"></td>
+                <td class="py-3.5 px-4 text-slate-700 whitespace-nowrap" x-text="p.planned_end_date || '-'"></td>
+                <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                  <span
+                    class="status-tag"
+                    :class="p.pending_approval_count > 0 ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-700'"
+                    x-text="`${p.pending_approval_count} pending`"
+                  ></span>
                 </td>
               </tr>
             </template>

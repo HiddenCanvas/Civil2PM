@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../middleware/validate.js';
 import { requireSameOrigin } from '../middleware/auth.js';
-import { authRateLimiter } from '../middleware/rateLimiter.js';
+import { authRateLimiter, demoAuthRateLimiter } from '../middleware/rateLimiter.js';
 import * as authController from '../controllers/auth.controller.js';
 
 const router = Router();
@@ -51,7 +51,7 @@ router.post(
 router.post(
   '/demo-login',
   requireSameOrigin,
-  authRateLimiter,
+  demoAuthRateLimiter,
   validate({ body: demoLoginBody }),
   authController.demoLogin
 );

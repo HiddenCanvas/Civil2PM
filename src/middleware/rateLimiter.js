@@ -57,6 +57,11 @@ function createDbRateLimiter({ prefix, windowMs, limit, keyFn, message }) {
       const row = result.rows[0];
       const remaining = Math.max(0, limit - Number(row.hit_count));
 
+      // Pembersihan ringan baris rate_limits kedaluwarsa (~5% request, non-blocking)
+      if (Math.random() < 0.05) {
+        query('DELETE FROM rate_limits WHERE window_expires_at <= NOW()').catch(() => {});
+      }
+
       res.setHeader('RateLimit-Limit', String(limit));
       res.setHeader('RateLimit-Remaining', String(remaining));
 
@@ -88,9 +93,17 @@ export const apiRateLimiter = rateLimit({
 export const authRateLimiter = createDbRateLimiter({
   prefix: 'auth',
   windowMs: 15 * 60 * 1000,
-  limit: 20,
+  limit: 25,
   keyFn: (req) => getClientIp(req),
   message: 'Terlalu banyak percobaan autentikasi. Tunggu 15 menit lalu coba lagi.',
+});
+
+export const demoAuthRateLimiter = createDbRateLimiter({
+  prefix: 'demo-auth',
+  windowMs: 15 * 60 * 1000,
+  limit: 60,
+  keyFn: (req) => getClientIp(req),
+  message: 'Batas pergantian akun demo sementara tercapai. Tunggu beberapa menit lalu coba lagi.',
 });
 
 export const agentRateLimiter = createDbRateLimiter({

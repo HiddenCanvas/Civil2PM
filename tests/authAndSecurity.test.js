@@ -54,6 +54,7 @@ test('auth middleware: parseCookies aman dan endpoint privat menolak akses tanpa
     ['POST', '/api/agent/initiate'],
     ['GET', '/api/admin/users'],
     ['POST', '/api/admin/users'],
+    ['GET', '/api/admin/projects'],
   ];
 
   for (const [method, path] of endpoints) {

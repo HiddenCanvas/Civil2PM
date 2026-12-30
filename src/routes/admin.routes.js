@@ -59,5 +59,6 @@ router.patch(
   userAdminController.updateUser
 );
 router.delete('/users/:userId', validate({ params: uuidParams }), userAdminController.deleteUser);
+router.get('/projects', userAdminController.listProjectsOverview);
 
 export default router;

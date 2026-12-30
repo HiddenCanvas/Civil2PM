@@ -48,3 +48,12 @@ export async function deleteUser(req, res, next) {
     return next(err);
   }
 }
+
+export async function listProjectsOverview(_req, res, next) {
+  try {
+    const projects = await userAdminService.listAllProjectsOverview();
+    return sendSuccess(res, projects, { meta: { count: projects.length } });
+  } catch (err) {
+    return next(err);
+  }
+}

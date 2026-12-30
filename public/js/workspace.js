@@ -831,7 +831,7 @@
       // ======================================================================
       // Project Settings, Share Token, Stakeholders CRUD & Demo Reset
       // ======================================================================
-      async saveProjectSettings() {
+      async saveProjectSettings(closeModal = false) {
         this.busyAction = 'save-settings';
         try {
           await global.Civil2PMApi.updateProject(this.activeProjectId, {
@@ -842,6 +842,9 @@
             special_constraints: this.settingsForm.special_constraints.trim() || null,
             auto_internal_alert: Boolean(this.settingsForm.auto_internal_alert),
           });
+          if (closeModal) {
+            this.settingsModalOpen = false;
+          }
           this.notify('success', 'Pengaturan proyek & batas otonomi berhasil disimpan.');
           await this.refreshProjectList();
           await this.loadActiveProject();

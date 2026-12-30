@@ -356,3 +356,59 @@ export async function deleteUserByAdmin(actorUserId, targetUserId) {
     };
   });
 }
+
+export async function listAllProjectsOverview() {
+  const { rows } = await query(
+    `SELECT
+       p.id,
+       p.name,
+       p.unit_spec,
+       pt.label AS project_type_label,
+       p.start_date,
+       p.target_end_date,
+       p.is_demo_seed,
+       p.created_at,
+       u.full_name AS owner_name,
+       u.email AS owner_email,
+       COALESCE(ts.total_tasks, 0)::INT AS total_tasks,
+       COALESCE(ts.completed_count, 0)::INT AS completed_count,
+       COALESCE(ts.delayed_count, 0)::INT AS delayed_count,
+       COALESCE(ts.overall_progress_pct, 0)::NUMERIC(5,2) AS overall_progress_pct,
+       ts.planned_end_date,
+       COALESCE(pa.pending_approval_count, 0)::INT AS pending_approval_count,
+       COALESCE(pm.member_count, 0)::INT AS member_count
+     FROM projects p
+     JOIN project_types pt ON pt.code = p.project_type_code
+     JOIN users u ON u.id = p.owner_user_id
+     LEFT JOIN (
+       SELECT
+         project_id,
+         COUNT(*) AS total_tasks,
+         COUNT(*) FILTER (WHERE status = 'COMPLETED') AS completed_count,
+         COUNT(*) FILTER (WHERE status = 'DELAYED') AS delayed_count,
+         ROUND(COALESCE(AVG(progress_pct), 0), 2) AS overall_progress_pct,
+         MAX(end_date) AS planned_end_date
+       FROM v_tasks_schedule
+       GROUP BY project_id
+     ) ts ON ts.project_id = p.id
+     LEFT JOIN (
+       SELECT ar.project_id, COUNT(*) AS pending_approval_count
+       FROM pending_approvals papp
+       JOIN agent_runs ar ON ar.id = papp.run_id
+       WHERE papp.status = 'PENDING'
+       GROUP BY ar.project_id
+     ) pa ON pa.project_id = p.id
+     LEFT JOIN (
+       SELECT project_id, COUNT(*) AS member_count
+       FROM project_members
+       GROUP BY project_id
+     ) pm ON pm.project_id = p.id
+     ORDER BY p.is_demo_seed DESC, p.created_at DESC
+     LIMIT 100`
+  );
+
+  return rows.map((r) => ({
+    ...r,
+    overall_progress_pct: Number(r.overall_progress_pct),
+  }));
+}

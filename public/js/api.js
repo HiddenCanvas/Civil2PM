@@ -59,6 +59,7 @@
       request(`/api/admin/users/${encodeURIComponent(userId)}`, { method: 'PATCH', body }),
     adminDeleteUser: (userId) =>
       request(`/api/admin/users/${encodeURIComponent(userId)}`, { method: 'DELETE' }),
+    adminListProjects: () => request('/api/admin/projects'),
 
     listProjects: () => request('/api/projects'),
     createProject: (body) => request('/api/projects', { method: 'POST', body }),

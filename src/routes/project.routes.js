@@ -66,6 +66,10 @@ const createProjectBody = z
           .refine((s) => Boolean(s.email || s.telegram_chat_id), {
             message: 'Setiap stakeholder wajib memiliki email atau telegram_chat_id.',
           })
+          .refine((s) => s.category !== 'EXTERNAL' || Boolean(s.email), {
+            message: 'Stakeholder EXTERNAL wajib memiliki alamat email.',
+            path: ['email'],
+          })
       )
       .max(20)
       .optional(),
