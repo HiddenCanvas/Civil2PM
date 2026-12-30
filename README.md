@@ -188,6 +188,7 @@ curl -b cookies.txt -X POST http://localhost:3000/api/demo/reset
 | **Pengawas Lapangan (`SUPERVISOR`)** | Budi Santoso | `pengawas@civil2pm.app` | `Civil2PM2026!` | `/portal/supervisor` — Lapor kendala lapangan ke AI Agent & update progres harian |
 | **Pemilik Proyek (`OWNER`)** | Hendra Wijaya | `owner@civil2pm.app` | `Civil2PM2026!` | `/portal/owner` — Pantau progres, timeline read-only, risiko biaya & laporan eksekutif |
 | **Subkontraktor (`CONTRACTOR`)** | CV Karya Bata | `subkon@civil2pm.app` | `Civil2PM2026!` | `/portal/contractor` — Lihat khusus fase tugas miliknya & surat penyesuaian resmi dari PM |
+| **Administrator (`ADMIN`)** | Administrator Sistem | `admin@civil2pm.app` | `Civil2PM2026!` | `/portal/admin` — CRUD akun pengguna global (buat, edit, ubah role, reset password, aktif/nonaktif, hapus) |
 
 - **Data Demo Sintetis Bawaan:**
   - **Proyek:** *Klaster Melati Residence* (`11111111-1111-4111-8111-111111111101`)
@@ -207,7 +208,8 @@ curl -b cookies.txt -X POST http://localhost:3000/api/demo/reset
 │   ├── 001_schema.sql        # 13 tabel inti 3NF, 6 trigger integritas, 20 indeks, 2 SQL Views
 │   ├── 002_seed_demo.sql     # Data demo sintetis Klaster Melati Residence + tautan 4 peran demo
 │   ├── 003_auth_and_hardening.sql # Tabel users, user_sessions, rate_limits, owner_user_id & RLS
-│   └── 004_rbac_multi_role.sql    # Tabel project_members, 4 role pengguna & 4 akun demo
+│   ├── 004_rbac_multi_role.sql    # Tabel project_members, 4 role pengguna & 4 akun demo
+│   └── 005_global_user_management.sql # Status aktif/nonaktif user global & akun Admin sistem
 ├── src/
 │   ├── app.js                # Perakitan Express (export default app, tanpa app.listen)
 │   ├── server.js             # Entry point lokal / Render + graceful shutdown

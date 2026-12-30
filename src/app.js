@@ -6,6 +6,7 @@ import { apiRateLimiter } from './middleware/rateLimiter.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import healthRoutes from './routes/health.routes.js';
 import authRoutes from './routes/auth.routes.js';
+import adminRoutes from './routes/admin.routes.js';
 import projectRoutes from './routes/project.routes.js';
 import publicRoutes from './routes/public.routes.js';
 import demoRoutes from './routes/demo.routes.js';
@@ -97,6 +98,12 @@ app.get('/portal/contractor', (_req, res, next) => {
   });
 });
 
+app.get('/portal/admin', (_req, res, next) => {
+  res.sendFile(path.join(publicDir, 'portal-admin.html'), (err) => {
+    if (err) next();
+  });
+});
+
 app.get('/owner/:shareToken', (_req, res, next) => {
   res.sendFile(path.join(publicDir, 'owner.html'), (err) => {
     if (err) next();
@@ -107,6 +114,7 @@ app.get('/owner/:shareToken', (_req, res, next) => {
 app.use('/api', apiRateLimiter);
 app.use('/api', healthRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/admin', adminRoutes);
 app.use('/api', publicRoutes);
 app.use('/api', projectRoutes);
 app.use('/api', demoRoutes);

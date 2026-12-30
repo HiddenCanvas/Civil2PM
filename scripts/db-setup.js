@@ -59,6 +59,7 @@ async function main() {
       await runSqlFile(client, 'sql/001_schema.sql');
       await runSqlFile(client, 'sql/003_auth_and_hardening.sql');
       await runSqlFile(client, 'sql/004_rbac_multi_role.sql');
+      await runSqlFile(client, 'sql/005_global_user_management.sql');
     }
     if (mode === 'seed' || mode === 'all') {
       await runSqlFile(client, 'sql/002_seed_demo.sql');

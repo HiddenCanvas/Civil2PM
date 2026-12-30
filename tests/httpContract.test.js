@@ -86,6 +86,11 @@ test('Frontend Static Serving: dashboard, /owner/:token, CSS .bar-ghost, dan DOM
     assert.match(pHtml, new RegExp(`civil2pmPortal\\('${expectedRole}'`));
   }
 
+  const adminRes = await fetch(`${baseUrl}/portal/admin`);
+  assert.equal(adminRes.status, 200);
+  const adminHtml = await adminRes.text();
+  assert.match(adminHtml, /civil2pmAdmin/);
+
   const cssRes = await fetch(`${baseUrl}/css/app.css`);
   assert.equal(cssRes.status, 200);
   const cssText = await cssRes.text();

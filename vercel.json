@@ -32,6 +32,10 @@
       "destination": "/portal-contractor.html"
     },
     {
+      "source": "/portal/admin",
+      "destination": "/portal-admin.html"
+    },
+    {
       "source": "/owner/:shareToken",
       "destination": "/owner.html"
     }

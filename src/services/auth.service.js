@@ -27,12 +27,18 @@ export const DEMO_USERS = Object.freeze({
     id: '00000000-0000-4000-8000-000000000004',
     email: 'subkon@civil2pm.app',
   },
+  ADMIN: {
+    id: '00000000-0000-4000-8000-000000000005',
+    email: 'admin@civil2pm.app',
+  },
 });
 export const DEMO_USER_ID = DEMO_USERS.PM.id;
 export const DEMO_USER_EMAIL = DEMO_USERS.PM.email;
 
 export function getHomePathForRole(role) {
   switch (role) {
+    case 'ADMIN':
+      return '/portal/admin';
     case 'SUPERVISOR':
       return '/portal/supervisor';
     case 'OWNER':
@@ -52,6 +58,7 @@ function toPublicUser(row) {
     email: row.email,
     company_name: row.company_name ?? null,
     role: row.role,
+    is_active: row.is_active !== undefined ? Boolean(row.is_active) : true,
     home_path: getHomePathForRole(row.role),
     is_demo_account: Boolean(row.is_demo_account),
     created_at: row.created_at,
@@ -125,9 +132,9 @@ export async function registerUser({
     }
 
     const insertRes = await client.query(
-      `INSERT INTO users (full_name, email, password_hash, company_name, role, is_demo_account)
-       VALUES ($1, $2, $3, $4, $5, FALSE)
-       RETURNING id, full_name, email, company_name, role, is_demo_account, created_at`,
+      `INSERT INTO users (full_name, email, password_hash, company_name, role, is_active, is_demo_account)
+       VALUES ($1, $2, $3, $4, $5, TRUE, FALSE)
+       RETURNING id, full_name, email, company_name, role, is_active, is_demo_account, created_at`,
       [full_name.trim(), normalizedEmail, passwordHash, company_name?.trim() || null, safeRole]
     );
 
@@ -141,7 +148,7 @@ export async function registerUser({
 export async function loginUser({ email, password, userAgent = null, ipAddress = null }) {
   const normalizedEmail = email.trim().toLowerCase();
   const res = await query(
-    `SELECT id, full_name, email, password_hash, company_name, role, is_demo_account, created_at
+    `SELECT id, full_name, email, password_hash, company_name, role, is_active, is_demo_account, created_at
      FROM users
      WHERE email = $1`,
     [normalizedEmail]
@@ -157,6 +164,14 @@ export async function loginUser({ email, password, userAgent = null, ipAddress =
   const valid = await verifyPassword(password, row.password_hash);
   if (!valid) {
     throw new AppError(401, 'INVALID_CREDENTIALS', 'Email atau kata sandi tidak valid.');
+  }
+
+  if (!row.is_active) {
+    throw new AppError(
+      403,
+      'ACCOUNT_DISABLED',
+      'Akun Anda sedang dinonaktifkan oleh Administrator. Hubungi admin sistem untuk mengaktifkan kembali.'
+    );
   }
 
   const sessionToken = await createSessionForUser(null, row.id, { userAgent, ipAddress });
@@ -178,12 +193,12 @@ export async function loginDemoAccount({ role = 'PM', userAgent = null, ipAddres
     throw new AppError(
       400,
       'INVALID_DEMO_ROLE',
-      'Role akun demo tidak valid. Pilih: PM, SUPERVISOR, OWNER, atau CONTRACTOR.'
+      'Role akun demo tidak valid. Pilih: PM, SUPERVISOR, OWNER, CONTRACTOR, atau ADMIN.'
     );
   }
 
   const res = await query(
-    `SELECT id, full_name, email, company_name, role, is_demo_account, created_at
+    `SELECT id, full_name, email, company_name, role, is_active, is_demo_account, created_at
      FROM users
      WHERE id = $1`,
     [targetDemo.id]
@@ -197,6 +212,14 @@ export async function loginDemoAccount({ role = 'PM', userAgent = null, ipAddres
     );
   }
 
+  if (!res.rows[0].is_active) {
+    throw new AppError(
+      403,
+      'ACCOUNT_DISABLED',
+      'Akun demo ini sedang dinonaktifkan oleh Administrator.'
+    );
+  }
+
   const user = toPublicUser(res.rows[0]);
   const sessionToken = await createSessionForUser(null, user.id, { userAgent, ipAddress });
   return { user, sessionToken };
@@ -207,11 +230,12 @@ export async function getSessionUser(rawToken) {
   const tokenHash = hashSessionToken(rawToken);
   const res = await query(
     `SELECT
-       u.id, u.full_name, u.email, u.company_name, u.role, u.is_demo_account, u.created_at
+       u.id, u.full_name, u.email, u.company_name, u.role, u.is_active, u.is_demo_account, u.created_at
      FROM user_sessions s
      JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = $1
-       AND s.expires_at > NOW()`,
+       AND s.expires_at > NOW()
+       AND u.is_active = TRUE`,
     [tokenHash]
   );
   if (res.rowCount === 0) return null;

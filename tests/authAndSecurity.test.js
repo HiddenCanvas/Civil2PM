@@ -52,6 +52,8 @@ test('auth middleware: parseCookies aman dan endpoint privat menolak akses tanpa
     ['DELETE', '/api/projects/11111111-1111-4111-8111-111111111101'],
     ['POST', '/api/demo/reset'],
     ['POST', '/api/agent/initiate'],
+    ['GET', '/api/admin/users'],
+    ['POST', '/api/admin/users'],
   ];
 
   for (const [method, path] of endpoints) {
@@ -107,7 +109,7 @@ test('CSRF & Auth Validation: menolak Origin lintas situs (403) dan validasi Zod
   const badDemoRole = await fetch(`${baseUrl}/api/auth/demo-login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ role: 'ADMIN' }),
+    body: JSON.stringify({ role: 'SUPERROOT' }),
   });
   assert.equal(badDemoRole.status, 400);
 });

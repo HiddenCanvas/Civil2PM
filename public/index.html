@@ -96,6 +96,13 @@
       </nav>
 
       <div class="flex items-center gap-2 shrink-0">
+        <a
+          x-show="currentUser?.role === 'ADMIN'"
+          href="/portal/admin"
+          class="btn-secondary hidden sm:inline-flex"
+        >
+          Kelola Akun
+        </a>
         <span
           x-show="currentUser"
           class="hidden xl:inline text-xs font-medium text-slate-600 max-w-[140px] truncate pr-1"

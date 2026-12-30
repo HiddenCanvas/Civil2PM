@@ -46,6 +46,20 @@
       request('/api/auth/demo-login', { method: 'POST', body: { role } }),
     authLogout: () => request('/api/auth/logout', { method: 'POST' }),
 
+    // Global User Account CRUD (ADMIN only)
+    adminListUsers: ({ search = '', role = 'ALL', status = 'ALL' } = {}) => {
+      const params = new URLSearchParams();
+      if (search) params.set('search', search);
+      if (role) params.set('role', role);
+      if (status) params.set('status', status);
+      return request(`/api/admin/users?${params.toString()}`);
+    },
+    adminCreateUser: (body) => request('/api/admin/users', { method: 'POST', body }),
+    adminUpdateUser: (userId, body) =>
+      request(`/api/admin/users/${encodeURIComponent(userId)}`, { method: 'PATCH', body }),
+    adminDeleteUser: (userId) =>
+      request(`/api/admin/users/${encodeURIComponent(userId)}`, { method: 'DELETE' }),
+
     listProjects: () => request('/api/projects'),
     createProject: (body) => request('/api/projects', { method: 'POST', body }),
     getWorkspace: (projectId) => request(`/api/projects/${encodeURIComponent(projectId)}/workspace`),

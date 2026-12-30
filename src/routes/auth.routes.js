@@ -25,9 +25,11 @@ const loginBody = z.object({
   password: z.string().min(1, 'Kata sandi wajib diisi.').max(128),
 });
 
+const demoRoleEnum = z.enum(['PM', 'SUPERVISOR', 'OWNER', 'CONTRACTOR', 'ADMIN']);
+
 const demoLoginBody = z
   .object({
-    role: roleEnum.optional().default('PM'),
+    role: demoRoleEnum.optional().default('PM'),
   })
   .optional()
   .default({ role: 'PM' });

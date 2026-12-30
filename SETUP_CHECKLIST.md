@@ -46,15 +46,16 @@ npm run db:setup
 
 Output yang diharapkan:
 ```text
-[db-setup] Verifikasi DB: { table_count: 17, view_count: 2, total_users: 4, total_members: 4, demo_projects: 1, total_tasks: 5 }
+[db-setup] Verifikasi DB: { table_count: 17, view_count: 2, total_users: 5, total_members: 4, demo_projects: 1, total_tasks: 5 }
 ```
 
-4 Akun Demo Multi-Role bawaan yang langsung aktif (Password semua akun: **`Civil2PM2026!`**):
+5 Akun Demo Multi-Role bawaan yang langsung aktif (Password semua akun: **`Civil2PM2026!`**):
+- **Administrator Sistem (`ADMIN`):** `admin@civil2pm.app` → `/portal/admin` (CRUD akun global)
 - **Project Manager (`PM`):** `demo.pm@civil2pm.app` → `/`
 - **Pengawas Lapangan (`SUPERVISOR`):** `pengawas@civil2pm.app` → `/portal/supervisor`
 - **Pemilik Proyek (`OWNER`):** `owner@civil2pm.app` → `/portal/owner`
 - **Subkontraktor (`CONTRACTOR`):** `subkon@civil2pm.app` → `/portal/contractor`
-- **Daftar akun baru:** `/register` (pilih salah satu dari 4 peran di atas)
+- **Daftar akun baru:** `/register` (pilih salah satu dari 4 peran proyek)
 
 ---
 

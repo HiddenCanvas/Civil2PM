@@ -162,10 +162,10 @@
           </button>
         </form>
 
-        <!-- 4 Akun Demo per Peran (Proyek Contoh: Klaster Melati Residence) -->
+        <!-- 5 Akun Demo per Peran (Proyek Contoh: Klaster Melati Residence + Admin) -->
         <div x-show="demoMode" class="pt-5 border-t border-slate-200 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-sm font-bold text-slate-900">Masuk Cepat — 4 Akun Demo per Peran</h2>
+            <h2 class="text-sm font-bold text-slate-900">Masuk Cepat — Akun Demo per Peran</h2>
             <span class="font-mono-code text-xs text-slate-600">Password: Civil2PM2026!</span>
           </div>
 
@@ -189,6 +189,24 @@
               </button>
             </template>
           </div>
+
+          <button
+            type="button"
+            @click="loginDemo('ADMIN')"
+            :disabled="loading || demoLoadingRole !== ''"
+            class="w-full text-left rounded-md border border-slate-300 bg-slate-50 hover:bg-slate-100 hover:border-[#0f4c81] px-3.5 py-3 transition-colors disabled:opacity-55 flex flex-wrap items-center justify-between gap-2"
+          >
+            <div>
+              <div class="text-sm font-bold text-slate-900">Administrator Sistem (CRUD Akun Global)</div>
+              <div class="text-xs text-slate-600">
+                <span class="font-mono-code">admin@civil2pm.app</span> — Buat, edit, ubah role, nonaktifkan &amp; hapus seluruh akun
+              </div>
+            </div>
+            <span
+              class="text-xs font-semibold text-[#0f4c81]"
+              x-text="demoLoadingRole === 'ADMIN' ? 'Masuk...' : 'Masuk Admin'"
+            ></span>
+          </button>
         </div>
       </div>
 
