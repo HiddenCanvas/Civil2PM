@@ -164,6 +164,13 @@ export async function handleCreateProjectWbs(client, { userId, projectPayload, w
   );
   const project = projectRes.rows[0];
 
+  await client.query(
+    `INSERT INTO project_members (project_id, user_id, member_role, stakeholder_id)
+     VALUES ($1, $2, 'PM', NULL)
+     ON CONFLICT (project_id, user_id) DO NOTHING`,
+    [project.id, userId]
+  );
+
   // 4. Insert stakeholders awal jika dikirim
   const createdStakeholders = [];
   if (Array.isArray(projectPayload.stakeholders)) {

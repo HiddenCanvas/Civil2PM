@@ -58,6 +58,7 @@
     containerSelector,
     tasks,
     viewMode = 'Day',
+    readonly = false,
     onTaskClick,
     onGhostClick,
   }) {
@@ -149,7 +150,7 @@
               <div class="font-semibold text-white mb-1">${escapeHtml(t.title)}</div>
               <div class="text-slate-300">Jadwal Resmi: ${escapeHtml(t.start_date)} s.d. ${escapeHtml(t.end_date)}</div>
               <div class="text-amber-200 font-semibold">Usulan Baru: ${escapeHtml(t.ghost_start_date)} s.d. ${escapeHtml(t.ghost_end_date)} (+${escapeHtml(t.ghost_shift_days)} hari)</div>
-              <div class="mt-2 text-[11px] text-slate-400">Klik untuk tinjau & setujui di Approval Gate</div>
+              ${readonly ? '<div class="mt-2 text-[11px] text-slate-400">Menunggu persetujuan Project Manager</div>' : '<div class="mt-2 text-[11px] text-slate-400">Klik untuk tinjau & setujui di Approval Gate</div>'}
             </div>
           `;
         }
@@ -171,7 +172,7 @@
             <div class="text-slate-200">Status: <strong class="text-white">${escapeHtml(t.status)}</strong> • Progres: <strong class="text-white">${escapeHtml(t.progress_pct)}%</strong></div>
             <div class="text-slate-200">PIC: ${pic}</div>
             ${incidentBlock}
-            <div class="mt-2 text-[11px] text-sky-300">Klik bar untuk edit detail fase</div>
+            ${readonly ? '' : '<div class="mt-2 text-[11px] text-sky-300">Klik bar untuk edit detail fase</div>'}
           </div>
         `;
       },

@@ -42,7 +42,8 @@
     authMe: () => request('/api/auth/me'),
     authRegister: (body) => request('/api/auth/register', { method: 'POST', body }),
     authLogin: (body) => request('/api/auth/login', { method: 'POST', body }),
-    authDemoLogin: () => request('/api/auth/demo-login', { method: 'POST' }),
+    authDemoLogin: (role = 'PM') =>
+      request('/api/auth/demo-login', { method: 'POST', body: { role } }),
     authLogout: () => request('/api/auth/logout', { method: 'POST' }),
 
     listProjects: () => request('/api/projects'),
@@ -63,6 +64,11 @@
       request(
         `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}`,
         { method: 'PUT', body }
+      ),
+    updateTaskProgress: (projectId, taskId, body) =>
+      request(
+        `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/progress`,
+        { method: 'PATCH', body }
       ),
     deleteTask: (projectId, taskId) =>
       request(
@@ -90,6 +96,19 @@
     deleteStakeholder: (projectId, sid) =>
       request(
         `/api/projects/${encodeURIComponent(projectId)}/stakeholders/${encodeURIComponent(sid)}`,
+        { method: 'DELETE' }
+      ),
+
+    listProjectMembers: (projectId) =>
+      request(`/api/projects/${encodeURIComponent(projectId)}/members`),
+    upsertProjectMember: (projectId, body) =>
+      request(`/api/projects/${encodeURIComponent(projectId)}/members`, {
+        method: 'POST',
+        body,
+      }),
+    removeProjectMember: (projectId, memberUserId) =>
+      request(
+        `/api/projects/${encodeURIComponent(projectId)}/members/${encodeURIComponent(memberUserId)}`,
         { method: 'DELETE' }
       ),
 

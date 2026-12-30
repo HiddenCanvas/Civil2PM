@@ -11,7 +11,7 @@
 ## 1. Key Features
 
 ### Fitur Inti & Keamanan Produksi
-1. **Multi-User Authentication & Tenant Isolation (`/login`, `/register`):** Sistem akun Project Manager berbasis `scrypt` password hashing, sesi cookie `HttpOnly` + `SameSite=Lax` di PostgreSQL (`users`, `user_sessions`), proteksi anti-CSRF (`Origin`/`Referer` check), isolasi proyek per pemilik (`owner_user_id` anti-IDOR), serta Row-Level Security (RLS) aktif pada seluruh tabel PostgreSQL.
+1. **Multi-Role Authentication & Tenant Isolation (`/login`, `/register`):** Mendukung **4 peran pengguna dengan portal khusus** (`PM`, `SUPERVISOR` Pengawas Lapangan, `OWNER` Pemilik Proyek, `CONTRACTOR` Subkontraktor) berbasis `scrypt` password hashing, sesi cookie `HttpOnly` + `SameSite=Lax` di PostgreSQL (`users`, `user_sessions`, `project_members`, `rate_limits`), proteksi anti-CSRF (`Origin`/`Referer` check), isolasi proyek & data per peran (anti-IDOR), serta Row-Level Security (RLS) aktif pada seluruh 17 tabel PostgreSQL.
 2. **Smart Project Initiation (Multi-Tipe + AI WBS Generator):** Mendukung tipe proyek `PERUMAHAN`, `RENOVASI`, `RUKO`, dan `INTERIOR`. Agen AI memecah spesifikasi proyek menjadi fase kerja berantai memakai `temp_key` (slug, bukan UUID karangan LLM), lalu backend memvalidasi DAG dan menghitung tanggal secara deterministik dalam 1 transaksi PostgreSQL.
 3. **Dashboard Terklasifikasi 5 Tab:** Layar kerja PM dibagi rapi menjadi `Ringkasan`, `Jadwal`, `Persetujuan`, `Tim & Kanal`, dan `Laporan & Log` agar tidak membanjiri 1 halaman, lengkap dengan metrik keputusan nyata dan grafik status ApexCharts.
 4. **Input Kendala Bahasa Alami, Slippage Scanner & Cost-Overrun Alert:** PM mengetik kendala lapangan dalam bahasa sehari-hari → AI mengekstrak maksud kendala → `cascadeEngine` menghitung efek domino berantai (Kahn's Topological Sort) dan estimasi dampak biaya harian (`hari_telat × biaya_operasional_harian`) secara deterministik.
@@ -34,7 +34,7 @@
 | Komponen | Teknologi | Peran |
 | :--- | :--- | :--- |
 | **Backend & Orchestrator** | Node.js (ESM), Express.js, Zod, Helmet, DB-backed Rate Limiter | REST API terpadu, autentikasi sesi cookie `HttpOnly`, anti-CSRF, engine deterministik, adapter LLM, static serving `public/` |
-| **Database** | PostgreSQL 15+ (Supabase / Neon Transaction Pooler) | 16 tabel (**13 tabel domain inti 3NF** + 3 tabel auth/sistem: `users`, `user_sessions`, `rate_limits`), **RLS aktif** di semua tabel, 6 fungsi trigger integritas, dan 2 SQL Views (`v_tasks_schedule`, `v_incident_impacts`) |
+| **Database** | PostgreSQL 15+ (Supabase / Neon Transaction Pooler) | 17 tabel (**13 tabel domain inti 3NF** + 4 tabel auth/RBAC/sistem: `users`, `user_sessions`, `project_members`, `rate_limits`), **RLS aktif** di semua tabel, 6 fungsi trigger integritas, dan 2 SQL Views (`v_tasks_schedule`, `v_incident_impacts`) |
 | **AI Brain (LLM)** | Gemini API (`gemini-3.1-flash-lite`) + failover Groq API (`openai/gpt-oss-120b`) | Tool calling (7 provider-agnostic JSON Schema) + Template Fallback untuk laporan |
 | **Frontend & Visual** | HTML5, Tailwind CSS, Alpine.js, Frappe Gantt, ApexCharts, Marked, DOMPurify | Dashboard workspace responsif, Ghost Bar, donut chart, dan sanitasi XSS |
 | **External Channels** | Telegram Bot API, Discord Webhook (opsional), Resend API / Nodemailer SMTP | Pengingat internal otonom & email eksternal pasca-Approval Gate |
@@ -177,16 +177,22 @@ curl -b cookies.txt -X POST http://localhost:3000/api/demo/reset
 
 ## 7. Demo Credentials & Live Access
 
-- **Autentikasi Multi-User:**
-  - **Halaman Login:** `/login` (tersedia tombol 1-klik **Masuk dengan Akun Demo** saat `DEMO_MODE=true`)
-  - **Registrasi PM Baru:** `/register` (setiap akun memiliki proyek terisolasi dan dapat memuat proyek contoh sendiri)
-  - **Akun Demo Bawaan:**
-    - Email: `demo.pm@civil2pm.app`
-    - Password: `Civil2PM2026!`
+- **Autentikasi Multi-Role (4 Peran dengan Portal Khusus):**
+  - **Halaman Login:** `/login` (tersedia **4 tombol 1-klik** untuk masuk ke masing-masing peran saat `DEMO_MODE=true`)
+  - **Registrasi Akun Baru:** `/register` (pengguna dapat memilih peran `PM`, `SUPERVISOR`, `OWNER`, atau `CONTRACTOR`; PM dapat menambahkan anggota baru di tab **Tim & Kanal**)
+  - **4 Akun Demo Bawaan** *(Password semua akun demo: **`Civil2PM2026!`**)*:
+
+| Peran | Nama | Email | Password | Portal & Hak Akses |
+| :--- | :--- | :--- | :--- | :--- |
+| **Project Manager (`PM`)** | Demo Project Manager | `demo.pm@civil2pm.app` | `Civil2PM2026!` | `/` — Kontrol penuh jadwal, AI WBS, AI Re-Adjust, Approval Gate, & kelola anggota |
+| **Pengawas Lapangan (`SUPERVISOR`)** | Budi Santoso | `pengawas@civil2pm.app` | `Civil2PM2026!` | `/portal/supervisor` — Lapor kendala lapangan ke AI Agent & update progres harian |
+| **Pemilik Proyek (`OWNER`)** | Hendra Wijaya | `owner@civil2pm.app` | `Civil2PM2026!` | `/portal/owner` — Pantau progres, timeline read-only, risiko biaya & laporan eksekutif |
+| **Subkontraktor (`CONTRACTOR`)** | CV Karya Bata | `subkon@civil2pm.app` | `Civil2PM2026!` | `/portal/contractor` — Lihat khusus fase tugas miliknya & surat penyesuaian resmi dari PM |
+
 - **Data Demo Sintetis Bawaan:**
   - **Proyek:** *Klaster Melati Residence* (`11111111-1111-4111-8111-111111111101`)
-  - **Public Owner Link (tanpa login):** `/owner/melati-residence-demo-2026`
-  - **Pemulihan Cepat:** Gunakan tombol **Reset Demo** di halaman Ringkasan (atau `POST /api/demo/reset`).
+  - **Public Owner Link (tanpa login, cocok untuk QR Code Poster):** `/owner/melati-residence-demo-2026`
+  - **Pemulihan Cepat:** Login sebagai PM → klik tombol **Reset Demo** di halaman Ringkasan (otomatis menautkan kembali keempat akun demo).
 - **Live Deployment URL:** `https://civil2-pm.vercel.app`
 
 ---
@@ -195,17 +201,18 @@ curl -b cookies.txt -X POST http://localhost:3000/api/demo/reset
 
 ```text
 ├── api/index.js              # Entry point Vercel Serverless Function
-├── public/                   # Frontend statis (index.html, login.html, register.html, owner.html, css/, js/)
-├── scripts/db-setup.js       # Utilitas eksekusi schema, auth/RLS hardening & seed PostgreSQL
+├── public/                   # Frontend statis (index.html, login.html, register.html, portal-*.html, owner.html, css/, js/)
+├── scripts/db-setup.js       # Utilitas eksekusi schema, auth/RBAC/RLS hardening & seed PostgreSQL
 ├── sql/
 │   ├── 001_schema.sql        # 13 tabel inti 3NF, 6 trigger integritas, 20 indeks, 2 SQL Views
-│   ├── 002_seed_demo.sql     # Data demo sintetis Klaster Melati Residence
-│   └── 003_auth_and_hardening.sql # Tabel users, user_sessions, rate_limits, owner_user_id & RLS
+│   ├── 002_seed_demo.sql     # Data demo sintetis Klaster Melati Residence + tautan 4 peran demo
+│   ├── 003_auth_and_hardening.sql # Tabel users, user_sessions, rate_limits, owner_user_id & RLS
+│   └── 004_rbac_multi_role.sql    # Tabel project_members, 4 role pengguna & 4 akun demo
 ├── src/
 │   ├── app.js                # Perakitan Express (export default app, tanpa app.listen)
 │   ├── server.js             # Entry point lokal / Render + graceful shutdown
 │   ├── config/               # env.js (Zod fail-fast), db.js (cached pg.Pool)
-│   ├── middleware/           # auth.js (session + anti-CSRF), validate.js, rateLimiter.js (DB-backed), errorHandler.js
+│   ├── middleware/           # auth.js (session + RBAC + anti-CSRF), validate.js, rateLimiter.js (DB-backed), errorHandler.js
 │   ├── routes/               # auth, project, agent, public, demo, health
 │   ├── controllers/          # Controller tipis tanpa logika bisnis/SQL
 │   ├── services/             # auth, cascadeEngine, llmAdapter, orchestrator, approval, notification, report, CRUD

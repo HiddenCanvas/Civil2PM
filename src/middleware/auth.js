@@ -60,6 +60,27 @@ export async function requireAuth(req, res, next) {
   }
 }
 
+export function requireRoles(...allowedRoles) {
+  const allowedSet = new Set(allowedRoles);
+  return (req, res, next) => {
+    if (!req.user) {
+      return sendError(res, {
+        statusCode: 401,
+        code: 'UNAUTHORIZED',
+        message: 'Sesi tidak ditemukan. Silakan masuk terlebih dahulu.',
+      });
+    }
+    if (!allowedSet.has(req.user.role)) {
+      return sendError(res, {
+        statusCode: 403,
+        code: 'FORBIDDEN_ROLE',
+        message: `Aksi ini tidak diizinkan untuk peran ${req.user.role}.`,
+      });
+    }
+    return next();
+  };
+}
+
 /**
  * Perlindungan CSRF untuk request mutasi (POST/PUT/PATCH/DELETE) berbasis cookie session:
  * memverifikasi header Origin/Referer sesuai dengan host aplikasi sendiri.

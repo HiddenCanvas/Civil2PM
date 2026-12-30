@@ -340,3 +340,66 @@ export async function replaceTaskDependencies(projectId, userId, taskId, depends
     };
   });
 }
+
+/**
+ * Update progres lapangan oleh Pengawas Lapangan (SUPERVISOR) atau PM.
+ * Sengaja membatasi perubahan HANYA pada progress_pct & status (tidak mengubah jadwal/biaya/WBS).
+ */
+export async function updateTaskProgress(
+  projectId,
+  userId,
+  taskId,
+  { version, progress_pct, status }
+) {
+  return withTransaction(async (client) => {
+    const accessRes = await client.query(
+      `SELECT p.id
+       FROM projects p
+       LEFT JOIN project_members pm ON pm.project_id = p.id AND pm.user_id = $2
+       WHERE p.id = $1
+         AND (p.owner_user_id = $2 OR pm.member_role IN ('PM', 'SUPERVISOR'))`,
+      [projectId, userId]
+    );
+    if (accessRes.rowCount === 0) {
+      throw new AppError(404, 'PROJECT_NOT_FOUND', 'Proyek tidak ditemukan atau akses ditolak.');
+    }
+
+    const curRes = await client.query(
+      'SELECT id, progress_pct, status, version FROM tasks WHERE id = $1 AND project_id = $2 FOR UPDATE',
+      [taskId, projectId]
+    );
+    if (curRes.rowCount === 0) {
+      throw new AppError(404, 'TASK_NOT_FOUND', 'Fase pekerjaan tidak ditemukan di proyek ini.');
+    }
+
+    const current = curRes.rows[0];
+    if (Number(current.version) !== Number(version)) {
+      throw new AppError(
+        409,
+        'VERSION_CONFLICT',
+        `Versi fase sudah berubah (saat ini v${current.version}). Muat ulang sebelum menyimpan.`
+      );
+    }
+
+    const nextProgress = progress_pct !== undefined ? progress_pct : current.progress_pct;
+    const nextStatus =
+      status !== undefined
+        ? status
+        : nextProgress === 100
+          ? 'COMPLETED'
+          : nextProgress > 0 && current.status === 'NOT_STARTED'
+            ? 'IN_PROGRESS'
+            : current.status;
+
+    await client.query(
+      `UPDATE tasks
+       SET progress_pct = $1,
+           status = $2,
+           version = version + 1
+       WHERE id = $3 AND project_id = $4`,
+      [nextProgress, nextStatus, taskId, projectId]
+    );
+
+    return fetchTaskWithSchedule(client, taskId);
+  });
+}

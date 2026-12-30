@@ -10,8 +10,39 @@ import {
 
 export const SESSION_COOKIE_NAME = 'civil2pm_session';
 export const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60; // 7 hari
-export const DEMO_USER_ID = '00000000-0000-4000-8000-000000000001';
-export const DEMO_USER_EMAIL = 'demo.pm@civil2pm.app';
+export const DEMO_USERS = Object.freeze({
+  PM: {
+    id: '00000000-0000-4000-8000-000000000001',
+    email: 'demo.pm@civil2pm.app',
+  },
+  SUPERVISOR: {
+    id: '00000000-0000-4000-8000-000000000002',
+    email: 'pengawas@civil2pm.app',
+  },
+  OWNER: {
+    id: '00000000-0000-4000-8000-000000000003',
+    email: 'owner@civil2pm.app',
+  },
+  CONTRACTOR: {
+    id: '00000000-0000-4000-8000-000000000004',
+    email: 'subkon@civil2pm.app',
+  },
+});
+export const DEMO_USER_ID = DEMO_USERS.PM.id;
+export const DEMO_USER_EMAIL = DEMO_USERS.PM.email;
+
+export function getHomePathForRole(role) {
+  switch (role) {
+    case 'SUPERVISOR':
+      return '/portal/supervisor';
+    case 'OWNER':
+      return '/portal/owner';
+    case 'CONTRACTOR':
+      return '/portal/contractor';
+    default:
+      return '/';
+  }
+}
 
 function toPublicUser(row) {
   if (!row) return null;
@@ -21,6 +52,7 @@ function toPublicUser(row) {
     email: row.email,
     company_name: row.company_name ?? null,
     role: row.role,
+    home_path: getHomePathForRole(row.role),
     is_demo_account: Boolean(row.is_demo_account),
     created_at: row.created_at,
   };
@@ -73,10 +105,13 @@ export async function registerUser({
   email,
   password,
   company_name = null,
+  role = 'PM',
   userAgent = null,
   ipAddress = null,
 }) {
   const normalizedEmail = email.trim().toLowerCase();
+  const allowedRegisterRoles = new Set(['PM', 'SUPERVISOR', 'OWNER', 'CONTRACTOR']);
+  const safeRole = allowedRegisterRoles.has(role) ? role : 'PM';
   const passwordHash = await hashPassword(password);
 
   return withTransaction(async (client) => {
@@ -91,9 +126,9 @@ export async function registerUser({
 
     const insertRes = await client.query(
       `INSERT INTO users (full_name, email, password_hash, company_name, role, is_demo_account)
-       VALUES ($1, $2, $3, $4, 'PM', FALSE)
+       VALUES ($1, $2, $3, $4, $5, FALSE)
        RETURNING id, full_name, email, company_name, role, is_demo_account, created_at`,
-      [full_name.trim(), normalizedEmail, passwordHash, company_name?.trim() || null]
+      [full_name.trim(), normalizedEmail, passwordHash, company_name?.trim() || null, safeRole]
     );
 
     const user = toPublicUser(insertRes.rows[0]);
@@ -128,7 +163,7 @@ export async function loginUser({ email, password, userAgent = null, ipAddress =
   return { user: toPublicUser(row), sessionToken };
 }
 
-export async function loginDemoAccount({ userAgent = null, ipAddress = null } = {}) {
+export async function loginDemoAccount({ role = 'PM', userAgent = null, ipAddress = null } = {}) {
   if (!env.DEMO_MODE) {
     throw new AppError(
       403,
@@ -137,11 +172,21 @@ export async function loginDemoAccount({ userAgent = null, ipAddress = null } = 
     );
   }
 
+  const normalizedRole = String(role || 'PM').toUpperCase();
+  const targetDemo = DEMO_USERS[normalizedRole];
+  if (!targetDemo) {
+    throw new AppError(
+      400,
+      'INVALID_DEMO_ROLE',
+      'Role akun demo tidak valid. Pilih: PM, SUPERVISOR, OWNER, atau CONTRACTOR.'
+    );
+  }
+
   const res = await query(
     `SELECT id, full_name, email, company_name, role, is_demo_account, created_at
      FROM users
      WHERE id = $1`,
-    [DEMO_USER_ID]
+    [targetDemo.id]
   );
 
   if (res.rowCount === 0) {

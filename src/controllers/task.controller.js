@@ -54,3 +54,17 @@ export async function replaceTaskDependencies(req, res, next) {
     return next(err);
   }
 }
+
+export async function updateTaskProgress(req, res, next) {
+  try {
+    const updated = await taskService.updateTaskProgress(
+      req.validated.params.id,
+      req.user.id,
+      req.validated.params.taskId,
+      req.validated.body
+    );
+    return sendSuccess(res, updated);
+  } catch (err) {
+    return next(err);
+  }
+}

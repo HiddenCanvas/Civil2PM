@@ -20,6 +20,18 @@
       "destination": "/register.html"
     },
     {
+      "source": "/portal/supervisor",
+      "destination": "/portal-supervisor.html"
+    },
+    {
+      "source": "/portal/owner",
+      "destination": "/portal-owner.html"
+    },
+    {
+      "source": "/portal/contractor",
+      "destination": "/portal-contractor.html"
+    },
+    {
       "source": "/owner/:shareToken",
       "destination": "/owner.html"
     }

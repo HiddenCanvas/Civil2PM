@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { requireAuth, requireSameOrigin } from '../middleware/auth.js';
+import { requireAuth, requireRoles, requireSameOrigin } from '../middleware/auth.js';
 import { agentRateLimiter } from '../middleware/rateLimiter.js';
 import { validate } from '../middleware/validate.js';
 import { isValidIsoDate } from '../utils/dateUtc.js';
@@ -76,22 +76,28 @@ const readjustBody = z.object({
     .max(1000, 'Instruksi AI Re-Adjust maksimal 1000 karakter.'),
 });
 
-router.post('/initiate', validate({ body: initiateBody }), agentController.initiateProject);
+const requirePm = requireRoles('PM', 'ADMIN');
+const requireFieldTeam = requireRoles('PM', 'SUPERVISOR', 'ADMIN');
+
+router.post('/initiate', requirePm, validate({ body: initiateBody }), agentController.initiateProject);
 
 router.post(
   '/projects/:id/report-incident',
+  requireFieldTeam,
   validate({ params: projectIdParams, body: reportIncidentBody }),
   agentController.reportIncident
 );
 
 router.post(
   '/projects/:id/readjust',
+  requirePm,
   validate({ params: projectIdParams, body: readjustBody }),
   agentController.readjustSchedule
 );
 
 router.post(
   '/projects/:id/generate-report',
+  requirePm,
   validate({ params: projectIdParams }),
   agentController.generateStatusReport
 );

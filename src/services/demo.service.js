@@ -3,7 +3,7 @@ import { withTransaction } from '../config/db.js';
 import { env } from '../config/env.js';
 import { DEMO_SEED } from '../data/demoSeedData.js';
 import { AppError } from '../utils/apiResponse.js';
-import { DEMO_USER_ID } from './auth.service.js';
+import { DEMO_USER_ID, DEMO_USERS } from './auth.service.js';
 import { generateShareToken } from './project.service.js';
 
 export async function resetDemoData(userId) {
@@ -163,6 +163,34 @@ export async function resetDemoData(userId) {
         sr.overall_progress_pct_snapshot,
       ]
     );
+
+    // Tautkan kembali keanggotaan multi-role proyek demo
+    await client.query(
+      `INSERT INTO project_members (project_id, user_id, member_role, stakeholder_id)
+       VALUES ($1, $2, 'PM', NULL)
+       ON CONFLICT (project_id, user_id) DO NOTHING`,
+      [projectId, userId]
+    );
+
+    if (isCanonicalDemoUser) {
+      const demoLinks = [
+        [DEMO_USERS.SUPERVISOR.id, 'SUPERVISOR', '22222222-2222-4222-8222-222222222201'],
+        [DEMO_USERS.OWNER.id, 'OWNER', null],
+        [DEMO_USERS.CONTRACTOR.id, 'CONTRACTOR', '22222222-2222-4222-8222-222222222202'],
+      ];
+      for (const [memberUserId, memberRole, stId] of demoLinks) {
+        await client.query(
+          `INSERT INTO project_members (project_id, user_id, member_role, stakeholder_id)
+           SELECT $1, u.id, $3, $4
+           FROM users u
+           WHERE u.id = $2
+           ON CONFLICT (project_id, user_id) DO UPDATE SET
+             member_role = EXCLUDED.member_role,
+             stakeholder_id = EXCLUDED.stakeholder_id`,
+          [projectId, memberUserId, memberRole, stId]
+        );
+      }
+    }
 
     return {
       project_id: projectId,

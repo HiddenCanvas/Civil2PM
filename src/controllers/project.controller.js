@@ -99,3 +99,41 @@ export async function listProjectAgentLogs(req, res, next) {
     return next(err);
   }
 }
+
+export async function listProjectMembers(req, res, next) {
+  try {
+    const members = await projectService.listProjectMembers(
+      req.validated.params.id,
+      req.user.id
+    );
+    return sendSuccess(res, members, { meta: { count: members.length } });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function upsertProjectMember(req, res, next) {
+  try {
+    const member = await projectService.upsertProjectMember(
+      req.validated.params.id,
+      req.user.id,
+      req.validated.body
+    );
+    return sendSuccess(res, member, { statusCode: 201 });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function removeProjectMember(req, res, next) {
+  try {
+    const result = await projectService.removeProjectMember(
+      req.validated.params.id,
+      req.user.id,
+      req.validated.params.memberUserId
+    );
+    return sendSuccess(res, result);
+  } catch (err) {
+    return next(err);
+  }
+}

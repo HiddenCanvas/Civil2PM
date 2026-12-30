@@ -134,6 +134,11 @@
         telegram_chat_id: '',
         is_active: true,
       },
+      memberForm: {
+        email: '',
+        member_role: 'SUPERVISOR',
+        stakeholder_id: '',
+      },
 
       async init() {
         const validTabs = ['ringkasan', 'jadwal', 'persetujuan', 'tim', 'laporan'];
@@ -154,6 +159,10 @@
           const meRes = await global.Civil2PMApi.authMe().catch(() => null);
           if (!meRes?.data?.authenticated) {
             global.location.replace('/login');
+            return;
+          }
+          if (meRes.data.user.role !== 'PM' && meRes.data.user.role !== 'ADMIN') {
+            global.location.replace(meRes.data.user.home_path || '/login');
             return;
           }
           this.currentUser = meRes.data.user;
@@ -940,6 +949,42 @@
         try {
           await global.Civil2PMApi.deleteStakeholder(this.activeProjectId, st.id);
           this.notify('success', `Stakeholder "${st.name}" dihapus dari proyek.`);
+          await this.loadActiveProject();
+        } catch (err) {
+          this.handleApiError(err);
+        } finally {
+          this.busyAction = '';
+        }
+      },
+
+      async saveProjectMember() {
+        const email = this.memberForm.email.trim();
+        if (!email) return;
+        this.busyAction = 'save-member';
+        try {
+          await global.Civil2PMApi.upsertProjectMember(this.activeProjectId, {
+            email,
+            member_role: this.memberForm.member_role,
+            stakeholder_id: this.memberForm.stakeholder_id || null,
+          });
+          this.notify('success', `Akses login (${this.memberForm.member_role}) diberikan ke ${email}.`);
+          this.memberForm = { email: '', member_role: 'SUPERVISOR', stakeholder_id: '' };
+          await this.loadActiveProject();
+        } catch (err) {
+          this.handleApiError(err);
+        } finally {
+          this.busyAction = '';
+        }
+      },
+
+      async removeProjectMemberById(member) {
+        if (!global.confirm(`Cabut akses login ${member.full_name} (${member.member_role}) dari proyek ini?`)) {
+          return;
+        }
+        this.busyAction = `del-mem-${member.user_id}`;
+        try {
+          await global.Civil2PMApi.removeProjectMember(this.activeProjectId, member.user_id);
+          this.notify('success', `Akses login ${member.full_name} telah dicabut.`);
           await this.loadActiveProject();
         } catch (err) {
           this.handleApiError(err);

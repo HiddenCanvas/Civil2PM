@@ -13,13 +13,15 @@ import {
   recordAgentLog,
 } from '../tools/handlers.js';
 
-async function loadTrimmedProjectContext(projectId, userId) {
+async function loadTrimmedProjectContext(projectId, userId, { allowedRoles = ['PM'] } = {}) {
   const projRes = await query(
     `SELECT p.*, pt.label AS project_type_label
      FROM projects p
      JOIN project_types pt ON pt.code = p.project_type_code
-     WHERE p.id = $1 AND p.owner_user_id = $2`,
-    [projectId, userId]
+     LEFT JOIN project_members pm ON pm.project_id = p.id AND pm.user_id = $2
+     WHERE p.id = $1
+       AND (p.owner_user_id = $2 OR pm.member_role = ANY($3::varchar[]))`,
+    [projectId, userId, allowedRoles]
   );
 
   if (projRes.rowCount === 0) {
@@ -186,7 +188,9 @@ function buildFallbackEmailDrafts({ project, incident, cascadeResult, affectedEx
  * (POST /api/agent/projects/:id/report-incident)
  */
 export async function reportIncidentWithAgent(projectId, userId, { raw_text }) {
-  const ctx = await loadTrimmedProjectContext(projectId, userId);
+  const ctx = await loadTrimmedProjectContext(projectId, userId, {
+    allowedRoles: ['PM', 'SUPERVISOR'],
+  });
   if (ctx.tasks.length === 0) {
     throw new AppError(
       400,

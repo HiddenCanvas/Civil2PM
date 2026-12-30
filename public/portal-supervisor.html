@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Pengawas Lapangan — Civil2PM</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/frappe-gantt@0.6.1/dist/frappe-gantt.min.css"
+  />
+  <link rel="stylesheet" href="/css/app.css" />
+
+  <script src="https://cdn.jsdelivr.net/npm/frappe-gantt@0.6.1/dist/frappe-gantt.min.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/gantt.js"></script>
+  <script src="/js/portal.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.3/dist/cdn.min.js"></script>
+</head>
+<body class="min-h-screen" x-data="civil2pmPortal('SUPERVISOR', 'lapangan')" x-init="init()">
+
+  <!-- Toast Notifications -->
+  <div class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none">
+    <template x-for="toast in toasts" :key="toast.id">
+      <div
+        class="pointer-events-auto rounded-md px-4 py-3 text-sm font-medium border shadow-sm"
+        :class="{
+          'bg-teal-50 text-teal-950 border-teal-300': toast.type === 'success',
+          'bg-red-50 text-red-950 border-red-300': toast.type === 'error',
+          'bg-slate-900 text-white border-slate-800': toast.type === 'info'
+        }"
+        x-text="toast.message"
+      ></div>
+    </template>
+  </div>
+
+  <header class="sticky top-0 z-30 bg-white border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="text-base font-bold tracking-tight text-slate-900 shrink-0">Civil2PM</span>
+        <span class="status-tag bg-slate-100 text-slate-800 shrink-0">Pengawas Lapangan</span>
+        <select
+          x-show="projects.length > 0"
+          class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-900 focus:outline-none focus:border-[#0f4c81] max-w-[200px]"
+          :value="activeProjectId"
+          @change="selectProject($event.target.value)"
+          aria-label="Pilih Proyek"
+        >
+          <template x-for="p in projects" :key="p.id">
+            <option :value="p.id" x-text="p.name"></option>
+          </template>
+        </select>
+      </div>
+
+      <nav x-show="workspace" class="hidden md:flex items-center gap-6" aria-label="Navigasi Pengawas">
+        <button type="button" @click="setActiveTab('lapangan')" class="nav-tab" :class="activeTab === 'lapangan' && 'nav-tab-active'">
+          Lapor &amp; Progres Lapangan
+        </button>
+        <button type="button" @click="setActiveTab('jadwal')" class="nav-tab" :class="activeTab === 'jadwal' && 'nav-tab-active'">
+          Jadwal &amp; Riwayat Insiden
+        </button>
+      </nav>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span x-show="currentUser" class="hidden lg:inline text-xs font-medium text-slate-600" x-text="currentUser?.full_name"></span>
+        <button type="button" @click="logoutUser()" :disabled="busyAction === 'logout'" class="btn-secondary !px-3">
+          Keluar
+        </button>
+      </div>
+    </div>
+
+    <div x-show="workspace" class="md:hidden border-t border-slate-200 px-4 flex items-center gap-5">
+      <button type="button" @click="setActiveTab('lapangan')" class="nav-tab !h-11" :class="activeTab === 'lapangan' && 'nav-tab-active'">
+        Lapor &amp; Progres
+      </button>
+      <button type="button" @click="setActiveTab('jadwal')" class="nav-tab !h-11" :class="activeTab === 'jadwal' && 'nav-tab-active'">
+        Jadwal &amp; Riwayat
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8" x-cloak>
+    <template x-if="loading">
+      <div class="py-24 text-center text-sm text-slate-600">Memuat ruang kerja pengawas...</div>
+    </template>
+
+    <template x-if="!loading && !workspace">
+      <div class="section-surface p-10 text-center max-w-lg mx-auto space-y-2">
+        <h1 class="text-xl font-bold text-slate-900">Belum ada proyek ditugaskan</h1>
+        <p class="text-sm text-slate-600">
+          Minta Project Manager menambahkan email Anda (<span class="font-mono-code" x-text="currentUser?.email"></span>) di menu <strong>Tim &amp; Kanal → Akses Login Anggota</strong>.
+        </p>
+      </div>
+    </template>
+
+    <div x-show="!loading && workspace">
+      <!-- TAB 1: LAPOR KENDALA + UPDATE PROGRES HARIAN -->
+      <section x-show="activeTab === 'lapangan'" class="space-y-8">
+        <div class="pb-5 border-b border-slate-200 space-y-1">
+          <h1 class="text-2xl font-bold tracking-tight text-slate-900" x-text="workspace?.project?.name"></h1>
+          <p class="text-sm text-slate-600">
+            <span x-text="workspace?.project?.unit_spec"></span>
+            <span class="mx-2 text-slate-300">|</span>
+            <span>Progres rata-rata <strong class="text-slate-900" x-text="`${workspace?.metrics?.overall_progress_pct ?? 0}%`"></strong></span>
+            <span class="mx-2 text-slate-300">|</span>
+            <span>Estimasi selesai <strong class="text-slate-900" x-text="workspace?.metrics?.planned_end_date || '-'"></strong></span>
+          </p>
+        </div>
+
+        <!-- Primary Action: Report Field Delay to AI Agent -->
+        <div class="section-surface p-6 space-y-3">
+          <form @submit.prevent="submitFieldIncident()" class="space-y-3">
+            <div>
+              <label for="sup-incident" class="block text-base font-bold text-slate-900">
+                Laporkan Kendala Lapangan ke Project Manager
+              </label>
+              <p class="text-sm text-slate-600 mt-0.5">
+                Agen AI akan menghitung dampak keterlambatan berantai dan mengirim usulan revisi jadwal ke Approval Gate PM. Jadwal resmi tidak berubah sebelum PM menyetujui.
+              </p>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-3">
+              <input
+                id="sup-incident"
+                type="text"
+                x-model="incidentInput"
+                placeholder="Contoh: Hujan deras 3 hari di Blok A, pekerjaan pondasi mundur 4 hari"
+                class="field-input flex-1"
+              />
+              <button type="submit" :disabled="busyAction === 'report-incident'" class="btn-primary-lg whitespace-nowrap">
+                <span x-text="busyAction === 'report-incident' ? 'Mengirim ke Agen AI...' : 'Laporkan Kendala'"></span>
+              </button>
+            </div>
+            <div class="flex flex-wrap items-center gap-4 text-xs text-slate-600 pt-1">
+              <span>Contoh cepat:</span>
+              <button
+                type="button"
+                @click="incidentInput = 'Hujan deras 3 hari di Blok A, pekerjaan pondasi mundur 4 hari'"
+                class="text-[#0f4c81] font-semibold hover:underline"
+              >
+                Pondasi mundur 4 hari karena hujan
+              </button>
+              <button
+                type="button"
+                @click="incidentInput = 'Pengiriman bata ringan tertahan 2 hari, pekerjaan pasang bata mundur 2 hari'"
+                class="text-[#0f4c81] font-semibold hover:underline"
+              >
+                Pasang bata mundur 2 hari
+              </button>
+            </div>
+          </form>
+
+          <div
+            x-show="clarificationMessage"
+            class="rounded-md bg-amber-50 border border-amber-300 px-4 py-3 text-sm text-amber-950"
+          >
+            <strong>Perlu klarifikasi:</strong> <span x-text="clarificationMessage"></span>
+          </div>
+        </div>
+
+        <!-- Daily Progress Update Table -->
+        <div class="section-surface overflow-x-auto">
+          <div class="p-5 border-b border-slate-200">
+            <h2 class="text-base font-bold text-slate-900">Pembaruan Progres Harian Lapangan</h2>
+            <p class="text-sm text-slate-600 mt-0.5">Perbarui persentase penyelesaian dan status aktual fase pekerjaan (tanggal kontrak tetap dikunci oleh PM).</p>
+          </div>
+          <table class="w-full text-left border-collapse text-sm">
+            <thead class="bg-slate-50 text-slate-700 border-b border-slate-200 text-xs">
+              <tr>
+                <th class="py-3 px-4 font-semibold">Fase Pekerjaan</th>
+                <th class="py-3 px-4 font-semibold whitespace-nowrap">Jadwal Resmi</th>
+                <th class="py-3 px-4 font-semibold">Progres (%)</th>
+                <th class="py-3 px-4 font-semibold">Status</th>
+                <th class="py-3 px-4 font-semibold text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 text-xs">
+              <template x-for="task in (workspace?.tasks || [])" :key="task.id">
+                <tr>
+                  <td class="py-3.5 px-4">
+                    <div class="font-semibold text-slate-900 text-sm" x-text="`${task.phase_order}. ${task.title}`"></div>
+                    <div x-show="task.stakeholder_name" class="text-xs text-slate-600 mt-0.5" x-text="`PIC: ${task.stakeholder_name}`"></div>
+                    <div
+                      x-show="task.ghost_shift_days > 0"
+                      class="text-xs font-semibold text-amber-800 mt-0.5"
+                      x-text="`Menunggu persetujuan PM: usulan +${task.ghost_shift_days} hari (${task.ghost_start_date} s.d. ${task.ghost_end_date})`"
+                    ></div>
+                  </td>
+                  <td class="py-3.5 px-4 text-slate-700 whitespace-nowrap" x-text="`${task.start_date} s.d. ${task.end_date}`"></td>
+                  <td class="py-3.5 px-4">
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      x-model.number="progressDrafts[task.id].progress_pct"
+                      class="field-input-sm !w-20"
+                    />
+                  </td>
+                  <td class="py-3.5 px-4">
+                    <select x-model="progressDrafts[task.id].status" class="field-input-sm !w-36 font-medium">
+                      <option value="NOT_STARTED">NOT_STARTED</option>
+                      <option value="IN_PROGRESS">IN_PROGRESS</option>
+                      <option value="DELAYED">DELAYED</option>
+                      <option value="COMPLETED">COMPLETED</option>
+                    </select>
+                  </td>
+                  <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                    <button
+                      type="button"
+                      @click="saveFieldProgress(task)"
+                      :disabled="busyAction === `prog-${task.id}`"
+                      class="btn-primary !py-1.5 !px-3.5 !text-xs"
+                    >
+                      <span x-text="busyAction === `prog-${task.id}` ? 'Menyimpan...' : 'Simpan'"></span>
+                    </button>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 2: JADWAL READ-ONLY + RIWAYAT INSIDEN -->
+      <section x-show="activeTab === 'jadwal'" class="space-y-8">
+        <div class="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-slate-200">
+          <div>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900">Timeline Jadwal &amp; Riwayat Insiden</h1>
+            <p class="text-sm text-slate-600 mt-1">Pantau jadwal acuan dan status persetujuan PM atas kendala yang dilaporkan.</p>
+          </div>
+          <div class="inline-flex border border-slate-300 rounded-md overflow-hidden bg-white text-sm font-semibold">
+            <template x-for="(mode, idx) in ['Day', 'Week', 'Month']" :key="mode">
+              <button
+                @click="setGanttZoom(mode)"
+                class="px-3 py-2"
+                :class="[
+                  idx > 0 ? 'border-l border-slate-300' : '',
+                  ganttZoom === mode ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50'
+                ]"
+                x-text="mode === 'Day' ? 'Hari' : mode === 'Week' ? 'Minggu' : 'Bulan'"
+              ></button>
+            </template>
+          </div>
+        </div>
+
+        <div class="gantt-shell">
+          <div id="portal-gantt-chart" class="min-h-[280px]"></div>
+        </div>
+
+        <div class="section-surface p-6 space-y-4">
+          <h2 class="text-base font-bold text-slate-900">Status Laporan Kendala Lapangan</h2>
+          <template x-if="(workspace?.recent_incidents || []).length === 0">
+            <p class="text-sm text-slate-600 py-4">Belum ada kendala yang dilaporkan.</p>
+          </template>
+          <div x-show="(workspace?.recent_incidents || []).length > 0" class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead class="bg-slate-50 text-slate-700 border-b border-slate-200 text-xs">
+                <tr>
+                  <th class="py-2.5 px-3 font-semibold">Fase</th>
+                  <th class="py-2.5 px-3 font-semibold">Kendala</th>
+                  <th class="py-2.5 px-3 font-semibold">Mundur</th>
+                  <th class="py-2.5 px-3 font-semibold">Keputusan PM</th>
+                  <th class="py-2.5 px-3 font-semibold text-right">Waktu</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200 text-xs">
+                <template x-for="inc in (workspace?.recent_incidents || [])" :key="inc.incident_id">
+                  <tr>
+                    <td class="py-3 px-3 font-semibold text-slate-900" x-text="inc.task_title"></td>
+                    <td class="py-3 px-3 text-slate-700" x-text="inc.reason_summary"></td>
+                    <td class="py-3 px-3 font-semibold text-red-700 whitespace-nowrap" x-text="`+${inc.delay_days} hari`"></td>
+                    <td class="py-3 px-3">
+                      <span
+                        class="status-tag"
+                        :class="{
+                          'bg-amber-100 text-amber-900': inc.approval_status === 'PENDING',
+                          'bg-teal-100 text-teal-900': inc.approval_status === 'APPROVED' || inc.approval_status === 'EDITED_APPROVED',
+                          'bg-slate-200 text-slate-800': !inc.approval_status || inc.approval_status === 'REJECTED'
+                        }"
+                        x-text="inc.approval_status || 'TERCATAT'"
+                      ></span>
+                    </td>
+                    <td class="py-3 px-3 text-right text-slate-600 whitespace-nowrap" x-text="formatTimestamp(inc.created_at)"></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

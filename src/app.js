@@ -79,6 +79,24 @@ app.get('/register', (_req, res, next) => {
   });
 });
 
+app.get('/portal/supervisor', (_req, res, next) => {
+  res.sendFile(path.join(publicDir, 'portal-supervisor.html'), (err) => {
+    if (err) next();
+  });
+});
+
+app.get('/portal/owner', (_req, res, next) => {
+  res.sendFile(path.join(publicDir, 'portal-owner.html'), (err) => {
+    if (err) next();
+  });
+});
+
+app.get('/portal/contractor', (_req, res, next) => {
+  res.sendFile(path.join(publicDir, 'portal-contractor.html'), (err) => {
+    if (err) next();
+  });
+});
+
 app.get('/owner/:shareToken', (_req, res, next) => {
   res.sendFile(path.join(publicDir, 'owner.html'), (err) => {
     if (err) next();

@@ -3,6 +3,7 @@ import { query, withTransaction } from '../config/db.js';
 import { env } from '../config/env.js';
 import { AppError } from '../utils/apiResponse.js';
 import { computeInclusiveEndDate, diffDaysUtc } from '../utils/dateUtc.js';
+import { sanitizePublicStakeholder } from '../utils/redact.js';
 
 function buildPublicOwnerUrl(shareToken) {
   const base = env.APP_BASE_URL.replace(/\/+$/, '');
@@ -36,6 +37,11 @@ export async function listProjects(userId) {
        p.is_demo_seed,
        p.created_at,
        p.updated_at,
+       CASE
+         WHEN p.owner_user_id = $1 THEN 'PM'
+         ELSE pm.member_role
+       END AS my_role,
+       pm.stakeholder_id AS my_stakeholder_id,
        COALESCE(ts.total_tasks, 0)::INT AS total_tasks,
        COALESCE(ts.completed_count, 0)::INT AS completed_count,
        COALESCE(ts.delayed_count, 0)::INT AS delayed_count,
@@ -44,6 +50,7 @@ export async function listProjects(userId) {
        COALESCE(pa.pending_approval_count, 0)::INT AS pending_approval_count
      FROM projects p
      JOIN project_types pt ON pt.code = p.project_type_code
+     LEFT JOIN project_members pm ON pm.project_id = p.id AND pm.user_id = $1
      LEFT JOIN (
        SELECT
          project_id,
@@ -64,18 +71,23 @@ export async function listProjects(userId) {
        WHERE papp.status = 'PENDING'
        GROUP BY ar.project_id
      ) pa ON pa.project_id = p.id
-     WHERE p.owner_user_id = $1
+     WHERE p.owner_user_id = $1 OR pm.user_id IS NOT NULL
      ORDER BY p.is_demo_seed DESC, p.created_at DESC
      LIMIT 50`,
     [userId]
   );
 
-  return rows.map((row) => ({
-    ...row,
-    daily_operational_cost: Number(row.daily_operational_cost),
-    overall_progress_pct: Number(row.overall_progress_pct),
-    public_owner_url: buildPublicOwnerUrl(row.public_share_token),
-  }));
+  return rows.map((row) => {
+    const isPm = row.my_role === 'PM';
+    const isContractor = row.my_role === 'CONTRACTOR';
+    return {
+      ...row,
+      daily_operational_cost: isContractor ? null : Number(row.daily_operational_cost),
+      overall_progress_pct: Number(row.overall_progress_pct),
+      public_share_token: isPm ? row.public_share_token : null,
+      public_owner_url: isPm ? buildPublicOwnerUrl(row.public_share_token) : null,
+    };
+  });
 }
 
 export async function createProject(userId, payload) {
@@ -115,6 +127,13 @@ export async function createProject(userId, payload) {
 
     const project = insertProject.rows[0];
 
+    await client.query(
+      `INSERT INTO project_members (project_id, user_id, member_role, stakeholder_id)
+       VALUES ($1, $2, 'PM', NULL)
+       ON CONFLICT (project_id, user_id) DO NOTHING`,
+      [project.id, userId]
+    );
+
     if (Array.isArray(payload.stakeholders) && payload.stakeholders.length > 0) {
       for (const st of payload.stakeholders) {
         const stRes = await client.query(
@@ -141,10 +160,18 @@ export async function createProject(userId, payload) {
 
 export async function getProjectWorkspace(projectId, userId) {
   const projRes = await query(
-    `SELECT p.*, pt.label AS project_type_label
+    `SELECT
+       p.*,
+       pt.label AS project_type_label,
+       CASE
+         WHEN p.owner_user_id = $2 THEN 'PM'
+         ELSE pm.member_role
+       END AS my_role,
+       pm.stakeholder_id AS my_stakeholder_id
      FROM projects p
      JOIN project_types pt ON pt.code = p.project_type_code
-     WHERE p.id = $1 AND p.owner_user_id = $2`,
+     LEFT JOIN project_members pm ON pm.project_id = p.id AND pm.user_id = $2
+     WHERE p.id = $1 AND (p.owner_user_id = $2 OR pm.user_id IS NOT NULL)`,
     [projectId, userId]
   );
 
@@ -153,6 +180,10 @@ export async function getProjectWorkspace(projectId, userId) {
   }
 
   const projectRow = projRes.rows[0];
+  const memberRole = projectRow.my_role;
+  const myStakeholderId = projectRow.my_stakeholder_id ?? null;
+  const isPm = memberRole === 'PM';
+  const isContractor = memberRole === 'CONTRACTOR';
 
   const [tasksRes, stakeholdersRes, pendingCountRes, ghostRes, incidentsRes, latestReportRes] =
     await Promise.all([
@@ -352,36 +383,264 @@ export async function getProjectWorkspace(projectId, userId) {
       }
     : null;
 
+  // Proyeksi data aman sesuai peran (RBAC)
+  const membersList = isPm ? await listProjectMembers(projectId, userId) : [];
+
+  let contractorNotices = [];
+  if (isContractor && myStakeholderId) {
+    const noticesRes = await query(
+      `SELECT
+         pa.id AS approval_id,
+         pa.status,
+         pa.executed_at,
+         pa.created_at,
+         COALESCE(aed.final_subject, aed.proposed_subject) AS subject,
+         COALESCE(aed.final_body, aed.proposed_body) AS body,
+         aed.related_task_id,
+         t.title AS related_task_title,
+         aed.external_message_id
+       FROM approval_email_drafts aed
+       JOIN pending_approvals pa ON pa.id = aed.approval_id
+       JOIN agent_runs ar ON ar.id = pa.run_id
+       LEFT JOIN tasks t ON t.id = aed.related_task_id
+       WHERE ar.project_id = $1
+         AND aed.stakeholder_id = $2
+         AND pa.action_type = 'EXTERNAL_EMAIL'
+         AND pa.status IN ('APPROVED', 'EDITED_APPROVED')
+       ORDER BY COALESCE(pa.executed_at, pa.created_at) DESC
+       LIMIT 20`,
+      [projectId, myStakeholderId]
+    );
+    contractorNotices = noticesRes.rows;
+  }
+
+  const scopedTasks = isContractor
+    ? tasks.filter((t) => myStakeholderId && t.stakeholder_id === myStakeholderId)
+    : tasks;
+
+  const scopedStakeholders = isPm
+    ? stakeholdersRes.rows
+    : isContractor
+      ? stakeholdersRes.rows
+          .filter((s) => myStakeholderId && s.id === myStakeholderId)
+          .map(sanitizePublicStakeholder)
+      : stakeholdersRes.rows.map(sanitizePublicStakeholder);
+
+  const scopedIncidents = isContractor
+    ? incidentsRes.rows
+        .filter((inc) => scopedTasks.some((t) => t.id === inc.task_id))
+        .map((inc) => ({
+          incident_id: inc.incident_id,
+          task_id: inc.task_id,
+          task_title: inc.task_title,
+          reason_summary: inc.reason_summary,
+          delay_days: inc.delay_days,
+          urgency_level: inc.urgency_level,
+          approval_status: inc.approval_status,
+          created_at: inc.created_at,
+        }))
+    : incidentsRes.rows.map((inc) => ({
+        ...inc,
+        daily_operational_cost: Number(inc.daily_operational_cost),
+        direct_task_cost_risk: Number(inc.direct_task_cost_risk),
+        estimated_cost_impact: Number(inc.estimated_cost_impact),
+      }));
+
+  const assignedProgressPct =
+    scopedTasks.length > 0
+      ? Number(
+          (
+            scopedTasks.reduce((acc, t) => acc + Number(t.progress_pct || 0), 0) /
+            scopedTasks.length
+          ).toFixed(2)
+        )
+      : 0;
+
   return {
+    my_role: memberRole,
+    my_stakeholder_id: myStakeholderId,
     project: {
-      ...projectRow,
-      daily_operational_cost: Number(projectRow.daily_operational_cost),
-      planned_end_date: plannedEndDate,
-      public_owner_url: buildPublicOwnerUrl(projectRow.public_share_token),
-    },
-    tasks,
-    stakeholders: stakeholdersRes.rows,
-    metrics: {
-      total_tasks: totalTasks,
-      not_started_count: notStartedCount,
-      in_progress_count: inProgressCount,
-      delayed_count: delayedCount,
-      completed_count: completedCount,
-      overall_progress_pct: overallProgressPct,
-      planned_end_date: plannedEndDate,
+      id: projectRow.id,
+      project_type_code: projectRow.project_type_code,
+      project_type_label: projectRow.project_type_label,
+      name: projectRow.name,
+      unit_spec: projectRow.unit_spec,
+      start_date: projectRow.start_date,
       target_end_date: projectRow.target_end_date,
-      days_over_target: daysOverTarget,
-      pending_approval_count: pendingCountRes.rows[0]?.count ?? 0,
-      active_cost_risk: Number(activeCostRisk.toFixed(2)),
+      daily_operational_cost: isContractor ? null : Number(projectRow.daily_operational_cost),
+      special_constraints: projectRow.special_constraints,
+      auto_internal_alert: isPm ? projectRow.auto_internal_alert : undefined,
+      public_share_token: isPm ? projectRow.public_share_token : null,
+      public_owner_url: isPm ? buildPublicOwnerUrl(projectRow.public_share_token) : null,
+      is_demo_seed: projectRow.is_demo_seed,
+      planned_end_date: plannedEndDate,
+      created_at: projectRow.created_at,
+      updated_at: projectRow.updated_at,
     },
-    latest_status_report: latestReport,
-    recent_incidents: incidentsRes.rows.map((inc) => ({
-      ...inc,
-      daily_operational_cost: Number(inc.daily_operational_cost),
-      direct_task_cost_risk: Number(inc.direct_task_cost_risk),
-      estimated_cost_impact: Number(inc.estimated_cost_impact),
-    })),
+    tasks: scopedTasks,
+    stakeholders: scopedStakeholders,
+    members: membersList,
+    contractor_notices: contractorNotices,
+    metrics: isContractor
+      ? {
+          total_tasks: totalTasks,
+          assigned_task_count: scopedTasks.length,
+          assigned_completed_count: scopedTasks.filter((t) => t.status === 'COMPLETED').length,
+          assigned_delayed_count: scopedTasks.filter((t) => t.status === 'DELAYED').length,
+          assigned_progress_pct: assignedProgressPct,
+          pending_reschedule_count: scopedTasks.filter((t) => (t.ghost_shift_days || 0) > 0).length,
+          planned_end_date: plannedEndDate,
+          target_end_date: projectRow.target_end_date,
+          overall_progress_pct: overallProgressPct,
+        }
+      : {
+          total_tasks: totalTasks,
+          not_started_count: notStartedCount,
+          in_progress_count: inProgressCount,
+          delayed_count: delayedCount,
+          completed_count: completedCount,
+          overall_progress_pct: overallProgressPct,
+          planned_end_date: plannedEndDate,
+          target_end_date: projectRow.target_end_date,
+          days_over_target: daysOverTarget,
+          pending_approval_count: pendingCountRes.rows[0]?.count ?? 0,
+          active_cost_risk: Number(activeCostRisk.toFixed(2)),
+        },
+    latest_status_report: isContractor ? null : latestReport,
+    recent_incidents: scopedIncidents,
   };
+}
+
+export async function listProjectMembers(projectId, userId) {
+  const projCheck = await query(
+    'SELECT id, owner_user_id FROM projects WHERE id = $1 AND owner_user_id = $2',
+    [projectId, userId]
+  );
+  if (projCheck.rowCount === 0) {
+    throw new AppError(404, 'PROJECT_NOT_FOUND', 'Proyek tidak ditemukan.');
+  }
+
+  const { rows } = await query(
+    `SELECT
+       pm.project_id,
+       pm.user_id,
+       pm.member_role,
+       pm.stakeholder_id,
+       pm.created_at,
+       u.full_name,
+       u.email,
+       u.company_name,
+       s.name AS stakeholder_name,
+       (p.owner_user_id = pm.user_id) AS is_owner
+     FROM project_members pm
+     JOIN projects p ON p.id = pm.project_id
+     JOIN users u ON u.id = pm.user_id
+     LEFT JOIN stakeholders s ON s.id = pm.stakeholder_id
+     WHERE pm.project_id = $1
+     ORDER BY (p.owner_user_id = pm.user_id) DESC, pm.member_role ASC, u.full_name ASC`,
+    [projectId]
+  );
+
+  return rows;
+}
+
+export async function upsertProjectMember(
+  projectId,
+  userId,
+  { email, member_role, stakeholder_id = null }
+) {
+  return withTransaction(async (client) => {
+    const projCheck = await client.query(
+      'SELECT id, owner_user_id FROM projects WHERE id = $1 AND owner_user_id = $2',
+      [projectId, userId]
+    );
+    if (projCheck.rowCount === 0) {
+      throw new AppError(404, 'PROJECT_NOT_FOUND', 'Proyek tidak ditemukan.');
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const userRes = await client.query(
+      'SELECT id, full_name, email, company_name, role FROM users WHERE email = $1',
+      [normalizedEmail]
+    );
+    if (userRes.rowCount === 0) {
+      throw new AppError(
+        404,
+        'USER_NOT_FOUND',
+        `Akun dengan email ${normalizedEmail} belum terdaftar. Minta anggota mendaftar di /register terlebih dahulu.`
+      );
+    }
+
+    const targetUser = userRes.rows[0];
+    if (targetUser.id === projCheck.rows[0].owner_user_id) {
+      throw new AppError(
+        400,
+        'CANNOT_CHANGE_OWNER_ROLE',
+        'Pemilik utama proyek selalu berperan sebagai PM.'
+      );
+    }
+
+    if (stakeholder_id) {
+      const stCheck = await client.query(
+        'SELECT 1 FROM project_stakeholders WHERE project_id = $1 AND stakeholder_id = $2',
+        [projectId, stakeholder_id]
+      );
+      if (stCheck.rowCount === 0) {
+        throw new AppError(
+          400,
+          'INVALID_STAKEHOLDER',
+          'Stakeholder tidak terdaftar pada proyek ini.'
+        );
+      }
+    }
+
+    await client.query(
+      `INSERT INTO project_members (project_id, user_id, member_role, stakeholder_id)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (project_id, user_id) DO UPDATE SET
+         member_role = EXCLUDED.member_role,
+         stakeholder_id = EXCLUDED.stakeholder_id`,
+      [projectId, targetUser.id, member_role, stakeholder_id ?? null]
+    );
+
+    return {
+      project_id: projectId,
+      user_id: targetUser.id,
+      full_name: targetUser.full_name,
+      email: targetUser.email,
+      company_name: targetUser.company_name,
+      member_role,
+      stakeholder_id: stakeholder_id ?? null,
+    };
+  });
+}
+
+export async function removeProjectMember(projectId, userId, memberUserId) {
+  const projCheck = await query(
+    'SELECT id, owner_user_id FROM projects WHERE id = $1 AND owner_user_id = $2',
+    [projectId, userId]
+  );
+  if (projCheck.rowCount === 0) {
+    throw new AppError(404, 'PROJECT_NOT_FOUND', 'Proyek tidak ditemukan.');
+  }
+
+  if (projCheck.rows[0].owner_user_id === memberUserId) {
+    throw new AppError(
+      400,
+      'CANNOT_REMOVE_OWNER',
+      'Pemilik utama proyek tidak dapat dihapus dari keanggotaan proyek.'
+    );
+  }
+
+  const { rowCount } = await query(
+    'DELETE FROM project_members WHERE project_id = $1 AND user_id = $2',
+    [projectId, memberUserId]
+  );
+  if (rowCount === 0) {
+    throw new AppError(404, 'MEMBER_NOT_FOUND', 'Anggota proyek tidak ditemukan.');
+  }
+
+  return { removed: true, user_id: memberUserId };
 }
 
 export async function updateProject(projectId, userId, updates) {

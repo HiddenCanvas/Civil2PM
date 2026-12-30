@@ -32,7 +32,9 @@ export async function login(req, res, next) {
 
 export async function demoLogin(req, res, next) {
   try {
+    const role = req.validated?.body?.role || 'PM';
     const { user, sessionToken } = await authService.loginDemoAccount({
+      role,
       userAgent: req.get('user-agent'),
       ipAddress: req.ip,
     });

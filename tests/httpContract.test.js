@@ -68,11 +68,23 @@ test('Frontend Static Serving: dashboard, /owner/:token, CSS .bar-ghost, dan DOM
   assert.equal(loginRes.status, 200);
   const loginHtml = await loginRes.text();
   assert.match(loginHtml, /civil2pmLogin/);
+  assert.match(loginHtml, /pengawas@civil2pm\.app/);
 
   const registerRes = await fetch(`${baseUrl}/register`);
   assert.equal(registerRes.status, 200);
   const registerHtml = await registerRes.text();
   assert.match(registerHtml, /civil2pmRegister/);
+
+  for (const [portalPath, expectedRole] of [
+    ['/portal/supervisor', 'SUPERVISOR'],
+    ['/portal/owner', 'OWNER'],
+    ['/portal/contractor', 'CONTRACTOR'],
+  ]) {
+    const pRes = await fetch(`${baseUrl}${portalPath}`);
+    assert.equal(pRes.status, 200, `${portalPath} harus mengembalikan 200`);
+    const pHtml = await pRes.text();
+    assert.match(pHtml, new RegExp(`civil2pmPortal\\('${expectedRole}'`));
+  }
 
   const cssRes = await fetch(`${baseUrl}/css/app.css`);
   assert.equal(cssRes.status, 200);

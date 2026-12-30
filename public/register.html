@@ -20,17 +20,25 @@
       return {
         full_name: '',
         company_name: '',
+        role: 'PM',
         email: '',
         password: '',
         confirm_password: '',
         loading: false,
         errorMessage: '',
 
+        roleDescriptions: {
+          PM: 'Buat proyek, susun jadwal AI, dan pegang kendali penuh Approval Gate.',
+          SUPERVISOR: 'Laporkan kendala lapangan ke AI dan perbarui progres harian proyek yang ditugaskan.',
+          OWNER: 'Pantau perkembangan progres, timeline, dan ringkasan eksekutif proyek Anda.',
+          CONTRACTOR: 'Lihat jadwal fase kerja milik tim Anda dan terima surat penyesuaian resmi dari PM.',
+        },
+
         async init() {
           try {
             const meRes = await window.Civil2PMApi.authMe().catch(() => null);
             if (meRes?.data?.authenticated) {
-              window.location.replace('/');
+              window.location.replace(meRes.data.user?.home_path || '/');
             }
           } catch {}
         },
@@ -48,13 +56,14 @@
 
           this.loading = true;
           try {
-            await window.Civil2PMApi.authRegister({
+            const res = await window.Civil2PMApi.authRegister({
               full_name: this.full_name.trim(),
               company_name: this.company_name.trim() || null,
+              role: this.role,
               email: this.email.trim(),
               password: this.password,
             });
-            window.location.replace('/');
+            window.location.replace(res.data?.user?.home_path || '/');
           } catch (err) {
             this.errorMessage = err.message || 'Gagal membuat akun.';
           } finally {
@@ -74,12 +83,12 @@
     </div>
   </header>
 
-  <main class="flex-1 flex items-center justify-center px-4 py-12" x-cloak>
+  <main class="flex-1 flex items-center justify-center px-4 py-10" x-cloak>
     <div class="w-full max-w-md space-y-6">
       <div class="space-y-1.5">
-        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Buat Akun Project Manager</h1>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Buat Akun Civil2PM</h1>
         <p class="text-sm text-slate-600">
-          Setiap akun memiliki ruang kerja proyek terisolasi dan aman.
+          Pilih peran Anda untuk mendapatkan tampilan ruang kerja yang sesuai.
         </p>
       </div>
 
@@ -91,6 +100,17 @@
         ></div>
 
         <form @submit.prevent="submitRegister()" class="space-y-4">
+          <div>
+            <label for="role" class="block text-sm font-semibold text-slate-800 mb-1">Peran di Proyek</label>
+            <select id="role" x-model="role" class="field-input">
+              <option value="PM">Project Manager (PM)</option>
+              <option value="SUPERVISOR">Pengawas Lapangan (Internal)</option>
+              <option value="OWNER">Pemilik Proyek (Owner)</option>
+              <option value="CONTRACTOR">Subkontraktor / Pemasok (Eksternal)</option>
+            </select>
+            <p class="text-xs text-slate-600 mt-1" x-text="roleDescriptions[role]"></p>
+          </div>
+
           <div>
             <label for="full_name" class="block text-sm font-semibold text-slate-800 mb-1">Nama Lengkap</label>
             <input
@@ -105,7 +125,7 @@
           </div>
 
           <div>
-            <label for="company_name" class="block text-sm font-semibold text-slate-800 mb-1">Perusahaan / Kontraktor (Opsional)</label>
+            <label for="company_name" class="block text-sm font-semibold text-slate-800 mb-1">Perusahaan / Instansi (Opsional)</label>
             <input
               id="company_name"
               type="text"
@@ -124,7 +144,7 @@
               required
               autocomplete="email"
               x-model="email"
-              placeholder="pm@perusahaan.co.id"
+              placeholder="nama@perusahaan.co.id"
               class="field-input"
             />
           </div>

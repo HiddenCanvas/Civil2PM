@@ -210,4 +210,35 @@ INSERT INTO status_reports (
   29.00
 );
 
+-- 8. Tautkan 4 Akun Demo Multi-Role (PM, SUPERVISOR, OWNER, CONTRACTOR) ke Klaster Melati Residence
+INSERT INTO project_members (project_id, user_id, member_role, stakeholder_id)
+VALUES
+  (
+    '11111111-1111-4111-8111-111111111101',
+    '00000000-0000-4000-8000-000000000001',
+    'PM',
+    NULL
+  ),
+  (
+    '11111111-1111-4111-8111-111111111101',
+    '00000000-0000-4000-8000-000000000002',
+    'SUPERVISOR',
+    '22222222-2222-4222-8222-222222222201'
+  ),
+  (
+    '11111111-1111-4111-8111-111111111101',
+    '00000000-0000-4000-8000-000000000003',
+    'OWNER',
+    NULL
+  ),
+  (
+    '11111111-1111-4111-8111-111111111101',
+    '00000000-0000-4000-8000-000000000004',
+    'CONTRACTOR',
+    '22222222-2222-4222-8222-222222222202'
+  )
+ON CONFLICT (project_id, user_id) DO UPDATE SET
+  member_role = EXCLUDED.member_role,
+  stakeholder_id = EXCLUDED.stakeholder_id;
+
 COMMIT;

@@ -91,4 +91,23 @@ test('CSRF & Auth Validation: menolak Origin lintas situs (403) dan validasi Zod
   assert.equal(shortPwd.status, 400);
   const shortPwdJson = await shortPwd.json();
   assert.equal(shortPwdJson.error.code, 'VALIDATION_ERROR');
+
+  const adminReg = await fetch(`${baseUrl}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      full_name: 'Intruder',
+      email: 'intruder@example.com',
+      password: 'StrongPassword123!',
+      role: 'ADMIN',
+    }),
+  });
+  assert.equal(adminReg.status, 400);
+
+  const badDemoRole = await fetch(`${baseUrl}/api/auth/demo-login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ role: 'ADMIN' }),
+  });
+  assert.equal(badDemoRole.status, 400);
 });

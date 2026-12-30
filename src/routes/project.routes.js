@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { requireAuth, requireSameOrigin } from '../middleware/auth.js';
+import { requireAuth, requireRoles, requireSameOrigin } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { isValidIsoDate } from '../utils/dateUtc.js';
 import * as projectController from '../controllers/project.controller.js';
@@ -29,6 +29,7 @@ const projectIdParams = z.object({ id: uuidSchema });
 const taskParams = z.object({ id: uuidSchema, taskId: uuidSchema });
 const stakeholderParams = z.object({ id: uuidSchema, sid: uuidSchema });
 const approvalParams = z.object({ id: uuidSchema, aid: uuidSchema });
+const memberParams = z.object({ id: uuidSchema, memberUserId: uuidSchema });
 
 const taskStatusEnum = z.enum(['NOT_STARTED', 'IN_PROGRESS', 'DELAYED', 'COMPLETED']);
 const stakeholderCategoryEnum = z.enum(['INTERNAL', 'EXTERNAL']);
@@ -116,6 +117,22 @@ const replaceDependenciesBody = z.object({
   depends_on_ids: z.array(uuidSchema).max(50),
 });
 
+const updateTaskProgressBody = z
+  .object({
+    version: z.coerce.number().int().min(1),
+    progress_pct: z.coerce.number().int().min(0).max(100).optional(),
+    status: taskStatusEnum.optional(),
+  })
+  .refine((d) => d.progress_pct !== undefined || d.status !== undefined, {
+    message: 'Minimal progress_pct atau status wajib diisi.',
+  });
+
+const upsertMemberBody = z.object({
+  email: z.string().trim().email('Format email tidak valid.').max(160),
+  member_role: z.enum(['SUPERVISOR', 'OWNER', 'CONTRACTOR']),
+  stakeholder_id: uuidSchema.nullable().optional(),
+});
+
 const createStakeholderBody = z
   .object({
     name: z.string().trim().min(2).max(120),
@@ -179,9 +196,17 @@ router.get('/project-types', projectController.listProjectTypes);
 // Seluruh endpoint /api/projects* wajib autentikasi + same-origin CSRF check
 router.use('/projects', requireSameOrigin, requireAuth);
 
-// Projects
+const requirePm = requireRoles('PM', 'ADMIN');
+const requireFieldTeam = requireRoles('PM', 'SUPERVISOR', 'ADMIN');
+
+// Projects (list & workspace tersedia sesuai hak peran masing-masing; mutasi khusus PM)
 router.get('/projects', projectController.listProjects);
-router.post('/projects', validate({ body: createProjectBody }), projectController.createProject);
+router.post(
+  '/projects',
+  requirePm,
+  validate({ body: createProjectBody }),
+  projectController.createProject
+);
 router.get(
   '/projects/:id/workspace',
   validate({ params: projectIdParams }),
@@ -189,16 +214,19 @@ router.get(
 );
 router.patch(
   '/projects/:id',
+  requirePm,
   validate({ params: projectIdParams, body: patchProjectBody }),
   projectController.updateProject
 );
 router.delete(
   '/projects/:id',
+  requirePm,
   validate({ params: projectIdParams }),
   projectController.deleteProject
 );
 router.post(
   '/projects/:id/share-token/rotate',
+  requirePm,
   validate({ params: projectIdParams }),
   projectController.rotateShareToken
 );
@@ -206,60 +234,97 @@ router.post(
 // Tasks & Dependencies
 router.post(
   '/projects/:id/tasks',
+  requirePm,
   validate({ params: projectIdParams, body: createTaskBody }),
   taskController.createTask
 );
 router.put(
   '/projects/:id/tasks/:taskId',
+  requirePm,
   validate({ params: taskParams, body: updateTaskBody }),
   taskController.updateTask
 );
+router.patch(
+  '/projects/:id/tasks/:taskId/progress',
+  requireFieldTeam,
+  validate({ params: taskParams, body: updateTaskProgressBody }),
+  taskController.updateTaskProgress
+);
 router.delete(
   '/projects/:id/tasks/:taskId',
+  requirePm,
   validate({ params: taskParams }),
   taskController.deleteTask
 );
 router.put(
   '/projects/:id/tasks/:taskId/dependencies',
+  requirePm,
   validate({ params: taskParams, body: replaceDependenciesBody }),
   taskController.replaceTaskDependencies
 );
 
-// Stakeholders
+// Stakeholders (PM Only)
 router.get(
   '/projects/:id/stakeholders',
+  requirePm,
   validate({ params: projectIdParams }),
   stakeholderController.listStakeholders
 );
 router.post(
   '/projects/:id/stakeholders',
+  requirePm,
   validate({ params: projectIdParams, body: createStakeholderBody }),
   stakeholderController.createStakeholder
 );
 router.put(
   '/projects/:id/stakeholders/:sid',
+  requirePm,
   validate({ params: stakeholderParams, body: updateStakeholderBody }),
   stakeholderController.updateStakeholder
 );
 router.delete(
   '/projects/:id/stakeholders/:sid',
+  requirePm,
   validate({ params: stakeholderParams }),
   stakeholderController.deleteStakeholder
 );
 
-// HITL Approvals Read & Agent Trace Logs (Keyset Pagination)
+// Project Multi-Role Members (PM Only)
+router.get(
+  '/projects/:id/members',
+  requirePm,
+  validate({ params: projectIdParams }),
+  projectController.listProjectMembers
+);
+router.post(
+  '/projects/:id/members',
+  requirePm,
+  validate({ params: projectIdParams, body: upsertMemberBody }),
+  projectController.upsertProjectMember
+);
+router.delete(
+  '/projects/:id/members/:memberUserId',
+  requirePm,
+  validate({ params: memberParams }),
+  projectController.removeProjectMember
+);
+
+// HITL Approvals Read & Agent Trace Logs (PM Only)
 router.get(
   '/projects/:id/approvals',
+  requirePm,
   validate({ params: projectIdParams, query: approvalsQuery }),
   projectController.listProjectApprovals
 );
 router.post(
   '/projects/:id/approvals/:aid/decision',
+  requirePm,
   validate({ params: approvalParams, body: approvalDecisionBody }),
   approvalController.decideApproval
 );
 router.get(
   '/projects/:id/agent-logs',
+  requirePm,
   validate({ params: projectIdParams, query: agentLogsQuery }),
   projectController.listProjectAgentLogs
 );
