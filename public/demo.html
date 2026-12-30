@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Akses Akun Demo — Civil2PM</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/app.css" />
+
+  <script src="/js/api.js"></script>
+  <script>
+    window.civil2pmDemo = function civil2pmDemo() {
+      return {
+        loading: true,
+        demoMode: false,
+        demoLoadingRole: '',
+        errorMessage: '',
+        projectDemoAccounts: [
+          {
+            role: 'PM',
+            label: 'Project Manager',
+            email: 'demo.pm@civil2pm.app',
+            portal: '/',
+            desc: 'Kontrol penuh jadwal proyek, AI WBS, AI Re-Adjust, Approval Gate (HITL), dan kelola anggota.',
+          },
+          {
+            role: 'SUPERVISOR',
+            label: 'Pengawas Lapangan',
+            email: 'pengawas@civil2pm.app',
+            portal: '/portal/supervisor',
+            desc: 'Laporkan kendala lapangan ke Agen AI (masuk ke Approval Gate PM) dan perbarui progres harian.',
+          },
+          {
+            role: 'OWNER',
+            label: 'Pemilik Proyek',
+            email: 'owner@civil2pm.app',
+            portal: '/portal/owner',
+            desc: 'Pantau progres, timeline read-only, eksposur risiko biaya, dan ringkasan eksekutif.',
+          },
+          {
+            role: 'CONTRACTOR',
+            label: 'Subkontraktor',
+            email: 'subkon@civil2pm.app',
+            portal: '/portal/contractor',
+            desc: 'Lihat khusus fase tugas milik perusahaan Anda dan surat penyesuaian jadwal resmi dari PM.',
+          },
+        ],
+
+        async init() {
+          try {
+            const healthRes = await window.Civil2PMApi.getHealth().catch(() => null);
+            this.demoMode = Boolean(healthRes?.data?.demo_mode);
+          } finally {
+            this.loading = false;
+          }
+        },
+
+        async loginDemo(role) {
+          this.errorMessage = '';
+          this.demoLoadingRole = role;
+          try {
+            const res = await window.Civil2PMApi.authDemoLogin(role);
+            window.location.replace(res.data?.user?.home_path || '/');
+          } catch (err) {
+            this.errorMessage = err.message || 'Gagal masuk ke akun demo.';
+          } finally {
+            this.demoLoadingRole = '';
+          }
+        },
+      };
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.3/dist/cdn.min.js"></script>
+</head>
+<body class="min-h-screen flex flex-col" x-data="civil2pmDemo()" x-init="init()">
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+      <a href="/login" class="text-base font-bold tracking-tight text-slate-900">Civil2PM</a>
+      <div class="flex items-center gap-5">
+        <a href="/login" class="text-sm font-semibold text-[#0f4c81] hover:underline">Login Biasa</a>
+        <a href="/register" class="text-sm font-medium text-slate-700 hover:text-slate-900">Daftar Akun</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-10 space-y-8" x-cloak>
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-slate-200">
+      <div class="space-y-1">
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Akses Akun Demo Civil2PM</h1>
+        <p class="text-sm text-slate-600">
+          Pilih salah satu peran di bawah untuk langsung mencoba skenario proyek <strong>Klaster Melati Residence</strong> atau panel administrasi akun global.
+        </p>
+      </div>
+      <div x-show="demoMode" class="text-xs text-slate-700 bg-white border border-slate-200 rounded-md px-3 py-2 shrink-0">
+        Password semua akun demo: <strong class="font-mono-code text-slate-900">Civil2PM2026!</strong>
+      </div>
+    </div>
+
+    <div
+      x-show="errorMessage"
+      class="rounded-md bg-red-50 border border-red-300 px-4 py-3 text-sm text-red-900"
+      x-text="errorMessage"
+    ></div>
+
+    <template x-if="!loading && !demoMode">
+      <div class="section-surface p-8 text-center space-y-4">
+        <h2 class="text-lg font-bold text-slate-900">Mode Demo Tidak Aktif</h2>
+        <p class="text-sm text-slate-600">
+          Lingkungan ini berjalan tanpa akun demo. Silakan masuk menggunakan akun terdaftar Anda.
+        </p>
+        <a href="/login" class="btn-primary-lg">Kembali ke Halaman Masuk</a>
+      </div>
+    </template>
+
+    <div x-show="!loading && demoMode" class="space-y-6">
+      <!-- 4 Peran Proyek -->
+      <div class="space-y-3">
+        <h2 class="text-base font-bold text-slate-900">Peran Tim Proyek (Klaster Melati Residence)</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <template x-for="acc in projectDemoAccounts" :key="acc.role">
+            <div class="section-surface p-5 flex flex-col justify-between gap-4">
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-base font-bold text-slate-900" x-text="acc.label"></h3>
+                  <span class="status-tag bg-slate-100 text-slate-800" x-text="acc.role"></span>
+                </div>
+                <div class="font-mono-code text-xs text-slate-700" x-text="acc.email"></div>
+                <p class="text-sm text-slate-600 leading-relaxed pt-1" x-text="acc.desc"></p>
+              </div>
+              <button
+                type="button"
+                @click="loginDemo(acc.role)"
+                :disabled="demoLoadingRole !== ''"
+                class="btn-primary w-full"
+              >
+                <span x-text="demoLoadingRole === acc.role ? 'Menyiapkan sesi...' : `Masuk sebagai ${acc.label}`"></span>
+              </button>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <!-- Administrator Sistem -->
+      <div class="section-surface p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <h2 class="text-base font-bold text-slate-900">Administrator Sistem</h2>
+            <span class="status-tag bg-slate-900 text-white">ADMIN</span>
+          </div>
+          <div class="font-mono-code text-xs text-slate-700">admin@civil2pm.app</div>
+          <p class="text-sm text-slate-600">
+            Kelola seluruh akun global: buat akun baru, ubah peran global, reset kata sandi, nonaktifkan/aktifkan akun, dan hapus akun.
+          </p>
+        </div>
+        <button
+          type="button"
+          @click="loginDemo('ADMIN')"
+          :disabled="demoLoadingRole !== ''"
+          class="btn-primary-lg shrink-0"
+        >
+          <span x-text="demoLoadingRole === 'ADMIN' ? 'Menyiapkan sesi...' : 'Masuk sebagai Admin'"></span>
+        </button>
+      </div>
+
+      <!-- Public Owner Link Tanpa Login -->
+      <div class="section-surface p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <h2 class="text-base font-bold text-slate-900">Public Owner Link (Tanpa Login)</h2>
+          <p class="text-sm text-slate-600">
+            Tautan pantauan read-only yang dapat dibagikan langsung ke pemilik proyek atau dipasang di QR Code Poster.
+          </p>
+        </div>
+        <a href="/owner/melati-residence-demo-2026" class="btn-secondary shrink-0">
+          Buka Public Owner Link
+        </a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

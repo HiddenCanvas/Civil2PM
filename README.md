@@ -177,9 +177,10 @@ curl -b cookies.txt -X POST http://localhost:3000/api/demo/reset
 
 ## 7. Demo Credentials & Live Access
 
-- **Autentikasi Multi-Role (4 Peran dengan Portal Khusus):**
-  - **Halaman Login:** `/login` (tersedia **4 tombol 1-klik** untuk masuk ke masing-masing peran saat `DEMO_MODE=true`)
-  - **Registrasi Akun Baru:** `/register` (pengguna dapat memilih peran `PM`, `SUPERVISOR`, `OWNER`, atau `CONTRACTOR`; PM dapat menambahkan anggota baru di tab **Tim & Kanal**)
+- **Autentikasi Multi-Role (Portal Khusus per Peran):**
+  - **Halaman Login Standar:** `/login` (email & kata sandi tanpa pilih role — otomatis diarahkan ke portal sesuai peran akun)
+  - **Halaman Akun Demo Khusus:** `/demo` (menampilkan seluruh **5 akun demo siap klik** saat `DEMO_MODE=true`)
+  - **Registrasi Akun Baru:** `/register` (otomatis membuat akun standar Project Manager tanpa pilihan role; peran tim lain dikelola oleh Admin di `/portal/admin` atau PM di tab **Tim & Kanal**)
   - **4 Akun Demo Bawaan** *(Password semua akun demo: **`Civil2PM2026!`**)*:
 
 | Peran | Nama | Email | Password | Portal & Hak Akses |

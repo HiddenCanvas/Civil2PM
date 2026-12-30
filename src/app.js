@@ -80,6 +80,12 @@ app.get('/register', (_req, res, next) => {
   });
 });
 
+app.get('/demo', (_req, res, next) => {
+  res.sendFile(path.join(publicDir, 'demo.html'), (err) => {
+    if (err) next();
+  });
+});
+
 app.get('/portal/supervisor', (_req, res, next) => {
   res.sendFile(path.join(publicDir, 'portal-supervisor.html'), (err) => {
     if (err) next();

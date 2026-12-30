@@ -21,35 +21,8 @@
         email: '',
         password: '',
         loading: false,
-        demoLoadingRole: '',
         demoMode: false,
         errorMessage: '',
-        demoAccounts: [
-          {
-            role: 'PM',
-            label: 'Project Manager',
-            email: 'demo.pm@civil2pm.app',
-            desc: 'Kontrol penuh jadwal, AI Agent & Approval Gate',
-          },
-          {
-            role: 'SUPERVISOR',
-            label: 'Pengawas Lapangan',
-            email: 'pengawas@civil2pm.app',
-            desc: 'Lapor kendala lapangan & update progres harian',
-          },
-          {
-            role: 'OWNER',
-            label: 'Pemilik Proyek',
-            email: 'owner@civil2pm.app',
-            desc: 'Pantau progres, timeline & laporan eksekutif',
-          },
-          {
-            role: 'CONTRACTOR',
-            label: 'Subkontraktor',
-            email: 'subkon@civil2pm.app',
-            desc: 'Lihat fase tugas & pemberitahuan jadwal resmi',
-          },
-        ],
 
         async init() {
           try {
@@ -82,19 +55,6 @@
             this.loading = false;
           }
         },
-
-        async loginDemo(role) {
-          this.errorMessage = '';
-          this.demoLoadingRole = role;
-          try {
-            const res = await window.Civil2PMApi.authDemoLogin(role);
-            window.location.replace(res.data?.user?.home_path || '/');
-          } catch (err) {
-            this.errorMessage = err.message || 'Gagal masuk ke akun demo.';
-          } finally {
-            this.demoLoadingRole = '';
-          }
-        },
       };
     };
   </script>
@@ -104,20 +64,27 @@
   <header class="bg-white border-b border-slate-200">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
       <a href="/login" class="text-base font-bold tracking-tight text-slate-900">Civil2PM</a>
-      <a href="/register" class="text-sm font-semibold text-[#0f4c81] hover:underline">Daftar Akun</a>
+      <div class="flex items-center gap-5">
+        <a x-show="demoMode" href="/demo" class="text-sm font-medium text-slate-700 hover:text-slate-900">
+          Akun Demo
+        </a>
+        <a href="/register" class="text-sm font-semibold text-[#0f4c81] hover:underline">
+          Daftar Akun
+        </a>
+      </div>
     </div>
   </header>
 
-  <main class="flex-1 flex items-center justify-center px-4 py-10" x-cloak>
-    <div class="w-full max-w-xl space-y-6">
+  <main class="flex-1 flex items-center justify-center px-4 py-12" x-cloak>
+    <div class="w-full max-w-md space-y-6">
       <div class="space-y-1.5">
         <h1 class="text-2xl font-bold tracking-tight text-slate-900">Masuk ke Civil2PM</h1>
         <p class="text-sm text-slate-600">
-          Sistem koordinasi jadwal konstruksi multi-peran dengan agen AI dan gerbang persetujuan PM.
+          Masukkan email dan kata sandi akun Anda. Sistem otomatis mengarahkan ke ruang kerja sesuai peran Anda.
         </p>
       </div>
 
-      <div class="section-surface p-6 space-y-6">
+      <div class="section-surface p-6 space-y-5">
         <div
           x-show="errorMessage"
           class="rounded-md bg-red-50 border border-red-300 px-3.5 py-2.5 text-sm text-red-900"
@@ -125,88 +92,46 @@
         ></div>
 
         <form @submit.prevent="submitLogin()" class="space-y-4">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label for="email" class="block text-sm font-semibold text-slate-800 mb-1">Email</label>
-              <input
-                id="email"
-                type="email"
-                required
-                autocomplete="email"
-                x-model="email"
-                placeholder="nama@perusahaan.co.id"
-                class="field-input"
-              />
-            </div>
+          <div>
+            <label for="email" class="block text-sm font-semibold text-slate-800 mb-1">Email</label>
+            <input
+              id="email"
+              type="email"
+              required
+              autocomplete="email"
+              x-model="email"
+              placeholder="nama@perusahaan.co.id"
+              class="field-input"
+            />
+          </div>
 
-            <div>
-              <label for="password" class="block text-sm font-semibold text-slate-800 mb-1">Kata Sandi</label>
-              <input
-                id="password"
-                type="password"
-                required
-                autocomplete="current-password"
-                x-model="password"
-                placeholder="Masukkan kata sandi"
-                class="field-input"
-              />
-            </div>
+          <div>
+            <label for="password" class="block text-sm font-semibold text-slate-800 mb-1">Kata Sandi</label>
+            <input
+              id="password"
+              type="password"
+              required
+              autocomplete="current-password"
+              x-model="password"
+              placeholder="Masukkan kata sandi"
+              class="field-input"
+            />
           </div>
 
           <button
             type="submit"
-            :disabled="loading || demoLoadingRole !== ''"
+            :disabled="loading"
             class="btn-primary-lg w-full"
           >
             <span x-text="loading ? 'Memverifikasi...' : 'Masuk'"></span>
           </button>
         </form>
 
-        <!-- 5 Akun Demo per Peran (Proyek Contoh: Klaster Melati Residence + Admin) -->
-        <div x-show="demoMode" class="pt-5 border-t border-slate-200 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-sm font-bold text-slate-900">Masuk Cepat — Akun Demo per Peran</h2>
-            <span class="font-mono-code text-xs text-slate-600">Password: Civil2PM2026!</span>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <template x-for="acc in demoAccounts" :key="acc.role">
-              <button
-                type="button"
-                @click="loginDemo(acc.role)"
-                :disabled="loading || demoLoadingRole !== ''"
-                class="text-left rounded-md border border-slate-300 bg-white hover:bg-slate-50 hover:border-[#0f4c81] p-3.5 transition-colors disabled:opacity-55"
-              >
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-sm font-bold text-slate-900" x-text="acc.label"></span>
-                  <span
-                    class="text-xs font-semibold text-[#0f4c81]"
-                    x-text="demoLoadingRole === acc.role ? 'Masuk...' : 'Masuk'"
-                  ></span>
-                </div>
-                <div class="font-mono-code text-xs text-slate-600 mt-0.5" x-text="acc.email"></div>
-                <div class="text-xs text-slate-600 mt-1.5 leading-snug" x-text="acc.desc"></div>
-              </button>
-            </template>
-          </div>
-
-          <button
-            type="button"
-            @click="loginDemo('ADMIN')"
-            :disabled="loading || demoLoadingRole !== ''"
-            class="w-full text-left rounded-md border border-slate-300 bg-slate-50 hover:bg-slate-100 hover:border-[#0f4c81] px-3.5 py-3 transition-colors disabled:opacity-55 flex flex-wrap items-center justify-between gap-2"
-          >
-            <div>
-              <div class="text-sm font-bold text-slate-900">Administrator Sistem (CRUD Akun Global)</div>
-              <div class="text-xs text-slate-600">
-                <span class="font-mono-code">admin@civil2pm.app</span> — Buat, edit, ubah role, nonaktifkan &amp; hapus seluruh akun
-              </div>
-            </div>
-            <span
-              class="text-xs font-semibold text-[#0f4c81]"
-              x-text="demoLoadingRole === 'ADMIN' ? 'Masuk...' : 'Masuk Admin'"
-            ></span>
-          </button>
+        <div x-show="demoMode" class="pt-4 border-t border-slate-200 flex items-center justify-between gap-3 text-sm">
+          <span class="text-slate-600">Ingin mencoba aplikasi dengan data contoh?</span>
+          <a href="/demo" class="font-semibold text-[#0f4c81] hover:underline shrink-0">
+            Halaman Demo
+          </a>
         </div>
       </div>
 

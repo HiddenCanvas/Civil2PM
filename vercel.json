@@ -20,6 +20,10 @@
       "destination": "/register.html"
     },
     {
+      "source": "/demo",
+      "destination": "/demo.html"
+    },
+    {
       "source": "/portal/supervisor",
       "destination": "/portal-supervisor.html"
     },

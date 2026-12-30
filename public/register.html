@@ -20,19 +20,11 @@
       return {
         full_name: '',
         company_name: '',
-        role: 'PM',
         email: '',
         password: '',
         confirm_password: '',
         loading: false,
         errorMessage: '',
-
-        roleDescriptions: {
-          PM: 'Buat proyek, susun jadwal AI, dan pegang kendali penuh Approval Gate.',
-          SUPERVISOR: 'Laporkan kendala lapangan ke AI dan perbarui progres harian proyek yang ditugaskan.',
-          OWNER: 'Pantau perkembangan progres, timeline, dan ringkasan eksekutif proyek Anda.',
-          CONTRACTOR: 'Lihat jadwal fase kerja milik tim Anda dan terima surat penyesuaian resmi dari PM.',
-        },
 
         async init() {
           try {
@@ -59,7 +51,6 @@
             const res = await window.Civil2PMApi.authRegister({
               full_name: this.full_name.trim(),
               company_name: this.company_name.trim() || null,
-              role: this.role,
               email: this.email.trim(),
               password: this.password,
             });
@@ -88,7 +79,7 @@
       <div class="space-y-1.5">
         <h1 class="text-2xl font-bold tracking-tight text-slate-900">Buat Akun Civil2PM</h1>
         <p class="text-sm text-slate-600">
-          Pilih peran Anda untuk mendapatkan tampilan ruang kerja yang sesuai.
+          Daftar untuk mengelola jadwal proyek konstruksi Anda. Peran tim lainnya dapat diatur oleh Admin atau Project Manager proyek.
         </p>
       </div>
 
@@ -100,17 +91,6 @@
         ></div>
 
         <form @submit.prevent="submitRegister()" class="space-y-4">
-          <div>
-            <label for="role" class="block text-sm font-semibold text-slate-800 mb-1">Peran di Proyek</label>
-            <select id="role" x-model="role" class="field-input">
-              <option value="PM">Project Manager (PM)</option>
-              <option value="SUPERVISOR">Pengawas Lapangan (Internal)</option>
-              <option value="OWNER">Pemilik Proyek (Owner)</option>
-              <option value="CONTRACTOR">Subkontraktor / Pemasok (Eksternal)</option>
-            </select>
-            <p class="text-xs text-slate-600 mt-1" x-text="roleDescriptions[role]"></p>
-          </div>
-
           <div>
             <label for="full_name" class="block text-sm font-semibold text-slate-800 mb-1">Nama Lengkap</label>
             <input

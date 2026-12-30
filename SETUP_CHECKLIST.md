@@ -55,7 +55,8 @@ Output yang diharapkan:
 - **Pengawas Lapangan (`SUPERVISOR`):** `pengawas@civil2pm.app` → `/portal/supervisor`
 - **Pemilik Proyek (`OWNER`):** `owner@civil2pm.app` → `/portal/owner`
 - **Subkontraktor (`CONTRACTOR`):** `subkon@civil2pm.app` → `/portal/contractor`
-- **Daftar akun baru:** `/register` (pilih salah satu dari 4 peran proyek)
+- **Halaman Akun Demo 1-Klik:** `/demo` (tautan tersedia dari halaman `/login` saat `DEMO_MODE=true`)
+- **Daftar akun baru:** `/register` (otomatis akun standar `PM`; peran lain dapat diatur lewat `/portal/admin` atau oleh PM di tab **Tim & Kanal**)
 
 ---
 

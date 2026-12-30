@@ -7,18 +7,17 @@ import * as authController from '../controllers/auth.controller.js';
 
 const router = Router();
 
-const roleEnum = z.enum(['PM', 'SUPERVISOR', 'OWNER', 'CONTRACTOR']);
-
-const registerBody = z.object({
-  full_name: z.string().trim().min(2, 'Nama lengkap minimal 2 karakter.').max(120),
-  email: z.string().trim().email('Format email tidak valid.').max(160),
-  password: z
-    .string()
-    .min(8, 'Kata sandi minimal 8 karakter.')
-    .max(128, 'Kata sandi maksimal 128 karakter.'),
-  company_name: z.string().trim().max(150).nullable().optional(),
-  role: roleEnum.optional().default('PM'),
-});
+const registerBody = z
+  .object({
+    full_name: z.string().trim().min(2, 'Nama lengkap minimal 2 karakter.').max(120),
+    email: z.string().trim().email('Format email tidak valid.').max(160),
+    password: z
+      .string()
+      .min(8, 'Kata sandi minimal 8 karakter.')
+      .max(128, 'Kata sandi maksimal 128 karakter.'),
+    company_name: z.string().trim().max(150).nullable().optional(),
+  })
+  .strict();
 
 const loginBody = z.object({
   email: z.string().trim().email('Format email tidak valid.').max(160),

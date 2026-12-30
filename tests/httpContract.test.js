@@ -68,12 +68,20 @@ test('Frontend Static Serving: dashboard, /owner/:token, CSS .bar-ghost, dan DOM
   assert.equal(loginRes.status, 200);
   const loginHtml = await loginRes.text();
   assert.match(loginHtml, /civil2pmLogin/);
-  assert.match(loginHtml, /pengawas@civil2pm\.app/);
+  assert.doesNotMatch(loginHtml, /pengawas@civil2pm\.app/);
 
   const registerRes = await fetch(`${baseUrl}/register`);
   assert.equal(registerRes.status, 200);
   const registerHtml = await registerRes.text();
   assert.match(registerHtml, /civil2pmRegister/);
+  assert.doesNotMatch(registerHtml, /id="role"/);
+
+  const demoRes = await fetch(`${baseUrl}/demo`);
+  assert.equal(demoRes.status, 200);
+  const demoHtml = await demoRes.text();
+  assert.match(demoHtml, /civil2pmDemo/);
+  assert.match(demoHtml, /pengawas@civil2pm\.app/);
+  assert.match(demoHtml, /admin@civil2pm\.app/);
 
   for (const [portalPath, expectedRole] of [
     ['/portal/supervisor', 'SUPERVISOR'],

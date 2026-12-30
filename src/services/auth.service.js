@@ -112,13 +112,10 @@ export async function registerUser({
   email,
   password,
   company_name = null,
-  role = 'PM',
   userAgent = null,
   ipAddress = null,
 }) {
   const normalizedEmail = email.trim().toLowerCase();
-  const allowedRegisterRoles = new Set(['PM', 'SUPERVISOR', 'OWNER', 'CONTRACTOR']);
-  const safeRole = allowedRegisterRoles.has(role) ? role : 'PM';
   const passwordHash = await hashPassword(password);
 
   return withTransaction(async (client) => {
@@ -133,9 +130,9 @@ export async function registerUser({
 
     const insertRes = await client.query(
       `INSERT INTO users (full_name, email, password_hash, company_name, role, is_active, is_demo_account)
-       VALUES ($1, $2, $3, $4, $5, TRUE, FALSE)
+       VALUES ($1, $2, $3, $4, 'PM', TRUE, FALSE)
        RETURNING id, full_name, email, company_name, role, is_active, is_demo_account, created_at`,
-      [full_name.trim(), normalizedEmail, passwordHash, company_name?.trim() || null, safeRole]
+      [full_name.trim(), normalizedEmail, passwordHash, company_name?.trim() || null]
     );
 
     const user = toPublicUser(insertRes.rows[0]);
