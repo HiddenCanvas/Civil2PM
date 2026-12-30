@@ -36,7 +36,7 @@ Lalu buka `.env` dan isi placeholder berikut sesuai kebutuhan:
 
 ---
 
-## 2. Inisialisasi Database (17 Tabel + RBAC + RLS) & Data Demo ke Supabase
+## 2. Inisialisasi Database (18 Tabel + RBAC + RLS) & Data Demo ke Supabase
 
 Setelah `DATABASE_URL` diisi di `.env`, jalankan 1 perintah ini di PowerShell:
 
@@ -46,7 +46,7 @@ npm run db:setup
 
 Output yang diharapkan:
 ```text
-[db-setup] Verifikasi DB: { table_count: 17, view_count: 2, total_users: 5, total_members: 4, demo_projects: 1, total_tasks: 5 }
+[db-setup] Verifikasi DB: { table_count: 18, view_count: 2, total_users: 5, total_members: 4, demo_projects: 1, total_tasks: 5 }
 ```
 
 5 Akun Demo Multi-Role bawaan yang langsung aktif (Password semua akun: **`Civil2PM2026!`**):

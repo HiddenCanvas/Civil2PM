@@ -49,6 +49,9 @@
       clarificationMessage: '',
       progressDrafts: {},
 
+      // Contractor acknowledgment notes per approval_id
+      ackNotes: {},
+
       // Gantt zoom for Supervisor & Owner
       ganttZoom: 'Day',
 
@@ -116,9 +119,43 @@
           const res = await global.Civil2PMApi.getWorkspace(this.activeProjectId);
           this.workspace = res.data;
           this.syncProgressDrafts();
+          this.syncAckNotes();
           this.$nextTick(() => this.renderVisuals());
         } catch (err) {
           this.handleApiError(err, 'Gagal memuat data proyek');
+        }
+      },
+
+      syncAckNotes() {
+        const notes = {};
+        for (const n of this.workspace?.contractor_notices || []) {
+          notes[n.approval_id] = n.acknowledgment_note || '';
+        }
+        this.ackNotes = notes;
+      },
+
+      printExecutiveReport() {
+        global.print();
+      },
+
+      async submitContractorAck(notice, responseStatus) {
+        this.busyAction = `ack-${notice.approval_id}`;
+        try {
+          await global.Civil2PMApi.acknowledgeNotice(this.activeProjectId, notice.approval_id, {
+            response_status: responseStatus,
+            response_note: (this.ackNotes[notice.approval_id] || '').trim() || null,
+          });
+          this.notify(
+            'success',
+            responseStatus === 'CONFIRMED'
+              ? 'Konfirmasi kesanggupan berhasil dikirim ke Project Manager.'
+              : 'Permintaan diskusi berhasil dicatat untuk ditinjau Project Manager.'
+          );
+          await this.loadWorkspace();
+        } catch (err) {
+          this.handleApiError(err);
+        } finally {
+          this.busyAction = '';
         }
       },
 

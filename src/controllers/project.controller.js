@@ -137,3 +137,17 @@ export async function removeProjectMember(req, res, next) {
     return next(err);
   }
 }
+
+export async function acknowledgeContractorNotice(req, res, next) {
+  try {
+    const result = await projectService.acknowledgeContractorNotice(
+      req.validated.params.id,
+      req.user.id,
+      req.validated.params.aid,
+      req.validated.body
+    );
+    return sendSuccess(res, result);
+  } catch (err) {
+    return next(err);
+  }
+}

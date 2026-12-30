@@ -193,7 +193,22 @@
             <tbody class="divide-y divide-slate-200 text-xs">
               <template x-for="task in (workspace?.tasks || [])" :key="task.id">
                 <tr>
-                  <td class="py-3 px-4 font-semibold text-slate-900 text-sm" x-text="`${task.phase_order}. ${task.title}`"></td>
+                  <td class="py-3 px-4">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="font-semibold text-slate-900 text-sm" x-text="`${task.phase_order}. ${task.title}`"></span>
+                      <span
+                        x-show="task.is_critical"
+                        class="status-tag bg-red-50 text-red-800 border border-red-200 !text-[10px]"
+                      >
+                        Jalur Kritis
+                      </span>
+                      <span
+                        x-show="!task.is_critical"
+                        class="status-tag bg-slate-100 text-slate-700 !text-[10px]"
+                        x-text="`Float +${task.total_float_days ?? 0} hr`"
+                      ></span>
+                    </div>
+                  </td>
                   <td class="py-3 px-4 text-slate-700 whitespace-nowrap" x-text="task.start_date"></td>
                   <td class="py-3 px-4 font-semibold text-slate-900 whitespace-nowrap" x-text="task.end_date"></td>
                   <td class="py-3 px-4 font-semibold text-slate-900" x-text="`${task.progress_pct}%`"></td>
@@ -218,9 +233,25 @@
 
       <!-- TAB 3: LAPORAN EKSEKUTIF & RIWAYAT RISIKO -->
       <section x-show="activeTab === 'laporan'" class="space-y-8">
-        <div class="pb-5 border-b border-slate-200">
-          <h1 class="text-2xl font-bold tracking-tight text-slate-900">Laporan Eksekutif &amp; Catatan Risiko</h1>
-          <p class="text-sm text-slate-600 mt-1">Ringkasan perkembangan proyek terkini tanpa data kontak pribadi tim.</p>
+        <div class="print-only pb-4 border-b-2 border-slate-900 space-y-1">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-600">Civil2PM — Laporan Pemilik Proyek</div>
+          <h1 class="text-2xl font-bold text-slate-900" x-text="workspace?.project?.name"></h1>
+          <p class="text-xs text-slate-700">
+            <span x-text="workspace?.project?.project_type_label"></span> |
+            <span x-text="workspace?.project?.unit_spec"></span> |
+            Progres: <strong x-text="`${workspace?.metrics?.overall_progress_pct ?? 0}%`"></strong> |
+            Estimasi Selesai: <strong x-text="workspace?.metrics?.planned_end_date || '-'"></strong>
+          </p>
+        </div>
+
+        <div class="no-print flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-slate-200">
+          <div>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900">Laporan Eksekutif &amp; Catatan Risiko</h1>
+            <p class="text-sm text-slate-600 mt-1">Ringkasan perkembangan proyek terkini tanpa data kontak pribadi tim.</p>
+          </div>
+          <button type="button" @click="printExecutiveReport()" class="btn-secondary shrink-0">
+            Cetak / Simpan PDF
+          </button>
         </div>
 
         <div class="section-surface p-6 space-y-4">

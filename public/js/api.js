@@ -136,6 +136,11 @@
         `/api/projects/${encodeURIComponent(projectId)}/approvals/${encodeURIComponent(approvalId)}/decision`,
         { method: 'POST', body }
       ),
+    acknowledgeNotice: (projectId, approvalId, body) =>
+      request(
+        `/api/projects/${encodeURIComponent(projectId)}/notices/${encodeURIComponent(approvalId)}/acknowledge`,
+        { method: 'POST', body }
+      ),
 
     listAgentLogs: (projectId, { cursor = null, limit = 30 } = {}) => {
       const params = new URLSearchParams({ limit: String(limit) });

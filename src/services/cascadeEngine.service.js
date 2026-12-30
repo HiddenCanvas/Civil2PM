@@ -4,6 +4,7 @@ import {
   computeInclusiveEndDate,
   diffDaysUtc,
   maxIsoDate,
+  minIsoDate,
   toIsoDateString,
 } from '../utils/dateUtc.js';
 
@@ -376,4 +377,89 @@ export function computeCascadeFromEditedTask({
     delayDaysForDirectCost: directShift,
     dailyOperationalCost,
   });
+}
+
+/**
+ * Critical Path Method (CPM) deterministik menggunakan Forward Pass + Backward Pass
+ * pada kalender inklusif UTC. Mengembalikan total_float_days dan is_critical (float === 0)
+ * untuk setiap fase pekerjaan.
+ */
+export function computeCriticalPath({ tasks = [], dependencies = [] }) {
+  const byTaskId = new Map();
+  if (!Array.isArray(tasks) || tasks.length === 0) {
+    return { byTaskId, criticalTaskIds: [], projectFinishDate: null };
+  }
+
+  const { orderedIds, taskMap, predecessorsMap, dependentsMap } = validateDagAndTopoSort(
+    tasks,
+    dependencies
+  );
+
+  // Forward Pass: hitung Earliest Start (ES) & Earliest Finish (EF)
+  const earliest = new Map();
+  let projectFinishDate = null;
+
+  for (const id of orderedIds) {
+    const t = taskMap.get(id);
+    const dur = Math.max(1, Number(t.duration_days || 1));
+    let es = toIsoDateString(t.start_date);
+
+    const preds = predecessorsMap.get(id);
+    if (preds && preds.size > 0) {
+      for (const predId of preds) {
+        const predEf = earliest.get(predId).ef;
+        const requiredStart = addDaysUtc(predEf, 1);
+        es = maxIsoDate(es, requiredStart);
+      }
+    }
+
+    const ef = computeInclusiveEndDate(es, dur);
+    earliest.set(id, { es, ef, duration_days: dur });
+    projectFinishDate = projectFinishDate ? maxIsoDate(projectFinishDate, ef) : ef;
+  }
+
+  // Backward Pass: hitung Latest Finish (LF), Latest Start (LS), & Total Float
+  const latest = new Map();
+  for (let i = orderedIds.length - 1; i >= 0; i -= 1) {
+    const id = orderedIds[i];
+    const { es, ef, duration_days: dur } = earliest.get(id);
+    const succs = dependentsMap.get(id);
+
+    let lf = projectFinishDate;
+    if (succs && succs.size > 0) {
+      let minRequiredFinish = null;
+      for (const succId of succs) {
+        const succLs = latest.get(succId).ls;
+        const requiredFinish = addDaysUtc(succLs, -1);
+        minRequiredFinish = minRequiredFinish
+          ? minIsoDate(minRequiredFinish, requiredFinish)
+          : requiredFinish;
+      }
+      if (minRequiredFinish) {
+        lf = minRequiredFinish;
+      }
+    }
+
+    const ls = addDaysUtc(lf, -(dur - 1));
+    const totalFloatDays = Math.max(0, diffDaysUtc(es, ls));
+    const isCritical = totalFloatDays === 0;
+
+    latest.set(id, { ls, lf });
+    byTaskId.set(id, {
+      earliest_start: es,
+      earliest_finish: ef,
+      latest_start: ls,
+      latest_finish: lf,
+      total_float_days: totalFloatDays,
+      is_critical: isCritical,
+    });
+  }
+
+  const criticalTaskIds = orderedIds.filter((id) => byTaskId.get(id)?.is_critical);
+
+  return {
+    byTaskId,
+    criticalTaskIds,
+    projectFinishDate,
+  };
 }

@@ -194,6 +194,11 @@ const approvalDecisionBody = z.object({
   edited_body: z.string().trim().min(10).max(4000).optional(),
 });
 
+const contractorAckBody = z.object({
+  response_status: z.enum(['CONFIRMED', 'NEEDS_DISCUSSION']),
+  response_note: z.string().trim().max(500).nullable().optional(),
+});
+
 // Project types lookup (publik / referensi)
 router.get('/project-types', projectController.listProjectTypes);
 
@@ -331,6 +336,14 @@ router.get(
   requirePm,
   validate({ params: projectIdParams, query: agentLogsQuery }),
   projectController.listProjectAgentLogs
+);
+
+// Konfirmasi Dua Arah Subkontraktor (CONTRACTOR Only)
+router.post(
+  '/projects/:id/notices/:aid/acknowledge',
+  requireRoles('CONTRACTOR'),
+  validate({ params: approvalParams, body: contractorAckBody }),
+  projectController.acknowledgeContractorNotice
 );
 
 export default router;

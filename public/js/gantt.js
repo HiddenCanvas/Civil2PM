@@ -164,12 +164,16 @@
         const impactTag = meta.isImpacted
           ? '<span class="inline-block px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-semibold ml-1">Terdampak Domino</span>'
           : '';
+        const cpmLine = t.is_critical
+          ? '<div class="text-rose-300 font-semibold">Jalur Kritis (Float 0 hari)</div>'
+          : `<div class="text-slate-300">Kelonggaran (Float): +${escapeHtml(t.total_float_days ?? 0)} hari</div>`;
 
         return `
           <div class="p-3 min-w-[240px] text-xs">
             <div class="font-bold text-white mb-1">${escapeHtml(t.title)} ${impactTag}</div>
             <div class="text-slate-200">Jadwal: ${escapeHtml(t.start_date)} s.d. ${escapeHtml(t.end_date)} (${escapeHtml(t.duration_days)} hari)</div>
             <div class="text-slate-200">Status: <strong class="text-white">${escapeHtml(t.status)}</strong> • Progres: <strong class="text-white">${escapeHtml(t.progress_pct)}%</strong></div>
+            ${cpmLine}
             <div class="text-slate-200">PIC: ${pic}</div>
             ${incidentBlock}
             ${readonly ? '' : '<div class="mt-2 text-[11px] text-sky-300">Klik bar untuk edit detail fase</div>'}

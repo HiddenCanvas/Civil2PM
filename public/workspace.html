@@ -32,7 +32,7 @@
 <body class="min-h-screen" x-data="civil2pmWorkspace()" x-init="init()">
 
   <!-- Toast Notifications -->
-  <div class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none">
+  <div class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none">
     <template x-for="toast in toasts" :key="toast.id">
       <div
         class="pointer-events-auto rounded-md px-4 py-3 text-sm font-medium border shadow-sm"
@@ -428,7 +428,20 @@
                 >
                   <td class="py-3 px-3 font-semibold text-slate-600" x-text="task.phase_order"></td>
                   <td class="py-3 px-3">
-                    <div class="font-semibold text-slate-900 text-sm" x-text="task.title"></div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="font-semibold text-slate-900 text-sm" x-text="task.title"></span>
+                      <span
+                        x-show="task.is_critical"
+                        class="status-tag bg-red-50 text-red-800 border border-red-200 !text-[10px]"
+                      >
+                        Jalur Kritis
+                      </span>
+                      <span
+                        x-show="!task.is_critical"
+                        class="status-tag bg-slate-100 text-slate-700 !text-[10px]"
+                        x-text="`Float +${task.total_float_days ?? 0} hr`"
+                      ></span>
+                    </div>
                     <div
                       x-show="task.ghost_shift_days > 0"
                       class="text-xs font-semibold text-amber-800 mt-0.5"
@@ -684,6 +697,35 @@
                     Email terkirim. Message ID: <span class="font-mono-code text-xs" x-text="app.email_draft.external_message_id"></span>
                   </div>
 
+                  <!-- Status Konfirmasi Dua Arah dari Subkontraktor -->
+                  <div
+                    x-show="app.status === 'APPROVED' || app.status === 'EDITED_APPROVED'"
+                    class="rounded-md border border-slate-200 bg-slate-50 px-4 py-3 text-xs space-y-1"
+                  >
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="font-semibold text-slate-800">Respon Subkontraktor (Portal Mitra):</span>
+                      <span
+                        class="status-tag"
+                        :class="{
+                          'bg-teal-100 text-teal-900': app.email_draft.acknowledgment_status === 'CONFIRMED',
+                          'bg-amber-100 text-amber-900': app.email_draft.acknowledgment_status === 'NEEDS_DISCUSSION',
+                          'bg-slate-200 text-slate-700': !app.email_draft.acknowledgment_status
+                        }"
+                        x-text="app.email_draft.acknowledgment_status === 'CONFIRMED' ? 'Dikonfirmasi Sanggup' : app.email_draft.acknowledgment_status === 'NEEDS_DISCUSSION' ? 'Meminta Diskusi' : 'Menunggu Konfirmasi'"
+                      ></span>
+                    </div>
+                    <p
+                      x-show="app.email_draft.acknowledgment_note"
+                      class="text-slate-700"
+                      x-text="`Catatan: ${app.email_draft.acknowledgment_note}`"
+                    ></p>
+                    <div
+                      x-show="app.email_draft.acknowledged_at"
+                      class="text-slate-500"
+                      x-text="`Direspon oleh ${app.email_draft.acknowledged_by_name || app.email_draft.stakeholder_name} pada ${formatTimestamp(app.email_draft.acknowledged_at)}`"
+                    ></div>
+                  </div>
+
                   <div x-show="app.status === 'PENDING' || app.status === 'FAILED'" class="flex flex-wrap items-center gap-3 pt-1">
                     <button
                       @click="submitApprovalDecision(app, isEmailEdited(app) ? 'EDIT_APPROVE' : 'APPROVE')"
@@ -934,18 +976,39 @@
       <!-- VIEW 5: LAPORAN & LOG (Executive Report + Agent Trace Accordion)   -->
       <!-- ================================================================== -->
       <section x-show="activeTab === 'laporan'" class="space-y-8">
-        <div class="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-slate-200">
+        <!-- Header Khusus Mode Cetak / PDF -->
+        <div class="print-only pb-4 border-b-2 border-slate-900 space-y-1">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-600">Civil2PM — Laporan Status Eksekutif Proyek</div>
+          <h1 class="text-2xl font-bold text-slate-900" x-text="workspace?.project?.name"></h1>
+          <p class="text-xs text-slate-700">
+            <span x-text="workspace?.project?.project_type_label"></span> |
+            <span x-text="workspace?.project?.unit_spec"></span> |
+            Progres: <strong x-text="`${workspace?.metrics?.overall_progress_pct ?? 0}%`"></strong> |
+            Estimasi Selesai: <strong x-text="workspace?.metrics?.planned_end_date || '-'"></strong>
+          </p>
+        </div>
+
+        <div class="no-print flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-slate-200">
           <div>
             <h1 class="text-2xl font-bold tracking-tight text-slate-900">Laporan Status &amp; Log Eksekusi</h1>
-            <p class="text-sm text-slate-600 mt-1">Susun ringkasan eksekutif terbaru dan audit setiap langkah pemanggilan alat agen.</p>
+            <p class="text-sm text-slate-600 mt-1">Susun ringkasan eksekutif terbaru, cetak PDF rapat, dan audit setiap langkah pemanggilan alat agen.</p>
           </div>
-          <button
-            @click="generateExecutiveReport()"
-            :disabled="busyAction === 'generate-report'"
-            class="btn-primary-lg"
-          >
-            <span x-text="busyAction === 'generate-report' ? 'Menyusun Laporan...' : 'Buat Laporan Terbaru'"></span>
-          </button>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              @click="printExecutiveReport()"
+              class="btn-secondary"
+            >
+              Cetak / Simpan PDF
+            </button>
+            <button
+              @click="generateExecutiveReport()"
+              :disabled="busyAction === 'generate-report'"
+              class="btn-primary-lg"
+            >
+              <span x-text="busyAction === 'generate-report' ? 'Menyusun Laporan...' : 'Buat Laporan Terbaru'"></span>
+            </button>
+          </div>
         </div>
 
         <!-- Executive Report -->
@@ -1021,7 +1084,7 @@
         </div>
 
         <!-- Agent Execution Trace -->
-        <div class="section-surface p-6 space-y-4">
+        <div class="no-print section-surface p-6 space-y-4">
           <div class="flex items-center justify-between gap-3 pb-3 border-b border-slate-200">
             <div>
               <h2 class="text-base font-bold text-slate-900">Log Eksekusi Agen</h2>

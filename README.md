@@ -34,7 +34,7 @@
 | Komponen | Teknologi | Peran |
 | :--- | :--- | :--- |
 | **Backend & Orchestrator** | Node.js (ESM), Express.js, Zod, Helmet, DB-backed Rate Limiter | REST API terpadu, autentikasi sesi cookie `HttpOnly`, anti-CSRF, engine deterministik, adapter LLM, static serving `public/` |
-| **Database** | PostgreSQL 15+ (Supabase / Neon Transaction Pooler) | 17 tabel (**13 tabel domain inti 3NF** + 4 tabel auth/RBAC/sistem: `users`, `user_sessions`, `project_members`, `rate_limits`), **RLS aktif** di semua tabel, 6 fungsi trigger integritas, dan 2 SQL Views (`v_tasks_schedule`, `v_incident_impacts`) |
+| **Database** | PostgreSQL 15+ (Supabase / Neon Transaction Pooler) | 18 tabel (**13 tabel domain inti 3NF** + 5 tabel auth/RBAC/sistem: `users`, `user_sessions`, `project_members`, `contractor_acknowledgments`, `rate_limits`), **RLS aktif** di semua tabel, 6 fungsi trigger integritas, dan 2 SQL Views (`v_tasks_schedule`, `v_incident_impacts`) |
 | **AI Brain (LLM)** | Gemini API (`gemini-3.1-flash-lite`) + failover Groq API (`openai/gpt-oss-120b`) | Tool calling (7 provider-agnostic JSON Schema) + Template Fallback untuk laporan |
 | **Frontend & Visual** | HTML5, Tailwind CSS, Alpine.js, Frappe Gantt, ApexCharts, Marked, DOMPurify | Dashboard workspace responsif, Ghost Bar, donut chart, dan sanitasi XSS |
 | **External Channels** | Telegram Bot API, Discord Webhook (opsional), Resend API / Nodemailer SMTP | Pengingat internal otonom & email eksternal pasca-Approval Gate |
@@ -210,7 +210,8 @@ curl -b cookies.txt -X POST http://localhost:3000/api/demo/reset
 │   ├── 002_seed_demo.sql     # Data demo sintetis Klaster Melati Residence + tautan 4 peran demo
 │   ├── 003_auth_and_hardening.sql # Tabel users, user_sessions, rate_limits, owner_user_id & RLS
 │   ├── 004_rbac_multi_role.sql    # Tabel project_members, 4 role pengguna & 4 akun demo
-│   └── 005_global_user_management.sql # Status aktif/nonaktif user global & akun Admin sistem
+│   ├── 005_global_user_management.sql # Status aktif/nonaktif user global & akun Admin sistem
+│   └── 006_contractor_acknowledgments.sql # Konfirmasi dua arah subkontraktor pasca-approval PM
 ├── src/
 │   ├── app.js                # Perakitan Express (export default app, tanpa app.listen)
 │   ├── server.js             # Entry point lokal / Render + graceful shutdown

@@ -2,6 +2,7 @@ import { query } from '../config/db.js';
 import { AppError } from '../utils/apiResponse.js';
 import { diffDaysUtc } from '../utils/dateUtc.js';
 import { sanitizePublicStakeholder } from '../utils/redact.js';
+import { computeCriticalPath } from './cascadeEngine.service.js';
 
 export async function getPublicOwnerView(shareToken) {
   const projRes = await query(
@@ -81,6 +82,22 @@ export async function getPublicOwnerView(shareToken) {
     ),
   ]);
 
+  const taskIds = tasksRes.rows.map((t) => t.id);
+  let cpmByTask = new Map();
+  if (taskIds.length > 0) {
+    const depsRes = await query(
+      `SELECT task_id, depends_on_task_id
+       FROM task_dependencies
+       WHERE task_id = ANY($1::uuid[])`,
+      [taskIds]
+    );
+    try {
+      cpmByTask = computeCriticalPath({ tasks: tasksRes.rows, dependencies: depsRes.rows }).byTaskId;
+    } catch {
+      cpmByTask = new Map();
+    }
+  }
+
   let notStartedCount = 0;
   let inProgressCount = 0;
   let delayedCount = 0;
@@ -88,7 +105,7 @@ export async function getPublicOwnerView(shareToken) {
   let progressSum = 0;
   let plannedEndDate = null;
 
-  for (const t of tasksRes.rows) {
+  const enrichedTasks = tasksRes.rows.map((t) => {
     if (t.status === 'NOT_STARTED') notStartedCount += 1;
     else if (t.status === 'IN_PROGRESS') inProgressCount += 1;
     else if (t.status === 'DELAYED') delayedCount += 1;
@@ -98,9 +115,16 @@ export async function getPublicOwnerView(shareToken) {
     if (!plannedEndDate || t.end_date > plannedEndDate) {
       plannedEndDate = t.end_date;
     }
-  }
 
-  const totalTasks = tasksRes.rows.length;
+    const cpm = cpmByTask.get(String(t.id));
+    return {
+      ...t,
+      is_critical: cpm ? cpm.is_critical : false,
+      total_float_days: cpm ? cpm.total_float_days : 0,
+    };
+  });
+
+  const totalTasks = enrichedTasks.length;
   const overallProgressPct =
     totalTasks > 0 ? Number((progressSum / totalTasks).toFixed(2)) : 0;
   const daysOverTarget =
@@ -137,8 +161,9 @@ export async function getPublicOwnerView(shareToken) {
       completed_count: completedCount,
       overall_progress_pct: overallProgressPct,
       days_over_target: daysOverTarget,
+      critical_task_count: enrichedTasks.filter((t) => t.is_critical).length,
     },
-    tasks: tasksRes.rows,
+    tasks: enrichedTasks,
     stakeholders: stakeholdersRes.rows.map(sanitizePublicStakeholder),
     latest_status_report: latestReport,
   };

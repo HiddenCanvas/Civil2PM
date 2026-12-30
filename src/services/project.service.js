@@ -4,6 +4,8 @@ import { env } from '../config/env.js';
 import { AppError } from '../utils/apiResponse.js';
 import { computeInclusiveEndDate, diffDaysUtc } from '../utils/dateUtc.js';
 import { sanitizePublicStakeholder } from '../utils/redact.js';
+import { computeCriticalPath } from './cascadeEngine.service.js';
+import { recordAgentLog } from '../tools/handlers.js';
 
 function buildPublicOwnerUrl(shareToken) {
   const base = env.APP_BASE_URL.replace(/\/+$/, '');
@@ -286,6 +288,7 @@ export async function getProjectWorkspace(projectId, userId) {
 
   const taskIds = tasksRes.rows.map((t) => t.id);
   const depsByTask = new Map();
+  let depsRows = [];
   if (taskIds.length > 0) {
     const depsRes = await query(
       `SELECT task_id, depends_on_task_id
@@ -293,10 +296,18 @@ export async function getProjectWorkspace(projectId, userId) {
        WHERE task_id = ANY($1::uuid[])`,
       [taskIds]
     );
-    for (const dep of depsRes.rows) {
+    depsRows = depsRes.rows;
+    for (const dep of depsRows) {
       if (!depsByTask.has(dep.task_id)) depsByTask.set(dep.task_id, []);
       depsByTask.get(dep.task_id).push(dep.depends_on_task_id);
     }
+  }
+
+  let cpmByTask = new Map();
+  try {
+    cpmByTask = computeCriticalPath({ tasks: tasksRes.rows, dependencies: depsRows }).byTaskId;
+  } catch {
+    cpmByTask = new Map();
   }
 
   const ghostByTask = new Map();
@@ -344,9 +355,13 @@ export async function getProjectWorkspace(projectId, userId) {
         )
       : null;
 
+    const cpm = cpmByTask.get(String(t.id));
+
     return {
       ...t,
       depends_on_ids: depsByTask.get(t.id) || [],
+      is_critical: cpm ? cpm.is_critical : false,
+      total_float_days: cpm ? cpm.total_float_days : 0,
       ghost_approval_id: ghost?.approval_id ?? null,
       ghost_start_date: ghost?.proposed_start_date ?? null,
       ghost_duration_days: ghost?.proposed_duration_days ?? null,
@@ -398,11 +413,15 @@ export async function getProjectWorkspace(projectId, userId) {
          COALESCE(aed.final_body, aed.proposed_body) AS body,
          aed.related_task_id,
          t.title AS related_task_title,
-         aed.external_message_id
+         aed.external_message_id,
+         ca.response_status AS acknowledgment_status,
+         ca.response_note AS acknowledgment_note,
+         ca.responded_at AS acknowledged_at
        FROM approval_email_drafts aed
        JOIN pending_approvals pa ON pa.id = aed.approval_id
        JOIN agent_runs ar ON ar.id = pa.run_id
        LEFT JOIN tasks t ON t.id = aed.related_task_id
+       LEFT JOIN contractor_acknowledgments ca ON ca.approval_id = pa.id
        WHERE ar.project_id = $1
          AND aed.stakeholder_id = $2
          AND pa.action_type = 'EXTERNAL_EMAIL'
@@ -503,6 +522,7 @@ export async function getProjectWorkspace(projectId, userId) {
           planned_end_date: plannedEndDate,
           target_end_date: projectRow.target_end_date,
           days_over_target: daysOverTarget,
+          critical_task_count: tasks.filter((t) => t.is_critical).length,
           pending_approval_count: pendingCountRes.rows[0]?.count ?? 0,
           active_cost_risk: Number(activeCostRisk.toFixed(2)),
         },
@@ -812,12 +832,18 @@ export async function listProjectApprovals(projectId, userId, { status = 'PENDIN
          aed.proposed_body,
          aed.final_subject,
          aed.final_body,
-         aed.external_message_id
+         aed.external_message_id,
+         ca.response_status AS acknowledgment_status,
+         ca.response_note AS acknowledgment_note,
+         ca.responded_at AS acknowledged_at,
+         cu.full_name AS acknowledged_by_name
        FROM approval_email_drafts aed
        JOIN stakeholders s ON s.id = aed.stakeholder_id
        LEFT JOIN project_stakeholders ps
          ON ps.project_id = $2 AND ps.stakeholder_id = aed.stakeholder_id
        LEFT JOIN tasks t ON t.id = aed.related_task_id
+       LEFT JOIN contractor_acknowledgments ca ON ca.approval_id = aed.approval_id
+       LEFT JOIN users cu ON cu.id = ca.contractor_user_id
        WHERE aed.approval_id = ANY($1::uuid[])`,
       [approvalIds, projectId]
     ),
@@ -974,4 +1000,113 @@ export async function listProjectAgentLogs(projectId, userId, { cursor, limit = 
       next_cursor: nextCursor,
     },
   };
+}
+
+/**
+ * Konfirmasi dua arah oleh Subkontraktor (CONTRACTOR) atas surat penyesuaian jadwal resmi
+ * yang sudah disahkan PM (APPROVED / EDITED_APPROVED).
+ */
+export async function acknowledgeContractorNotice(
+  projectId,
+  userId,
+  approvalId,
+  { response_status, response_note = null }
+) {
+  return withTransaction(async (client) => {
+    const memRes = await client.query(
+      `SELECT pm.stakeholder_id, u.full_name AS contractor_name
+       FROM project_members pm
+       JOIN users u ON u.id = pm.user_id
+       WHERE pm.project_id = $1
+         AND pm.user_id = $2
+         AND pm.member_role = 'CONTRACTOR'`,
+      [projectId, userId]
+    );
+    if (memRes.rowCount === 0 || !memRes.rows[0].stakeholder_id) {
+      throw new AppError(
+        404,
+        'PROJECT_NOT_FOUND',
+        'Akses subkontraktor pada proyek ini tidak ditemukan.'
+      );
+    }
+
+    const { stakeholder_id: myStakeholderId, contractor_name: contractorName } = memRes.rows[0];
+
+    const noticeRes = await client.query(
+      `SELECT
+         pa.id,
+         pa.run_id,
+         pa.status,
+         COALESCE(aed.final_subject, aed.proposed_subject) AS subject,
+         s.name AS stakeholder_name
+       FROM pending_approvals pa
+       JOIN agent_runs ar ON ar.id = pa.run_id
+       JOIN approval_email_drafts aed ON aed.approval_id = pa.id
+       JOIN stakeholders s ON s.id = aed.stakeholder_id
+       WHERE pa.id = $1
+         AND ar.project_id = $2
+         AND pa.action_type = 'EXTERNAL_EMAIL'
+         AND pa.status IN ('APPROVED', 'EDITED_APPROVED')
+         AND aed.stakeholder_id = $3`,
+      [approvalId, projectId, myStakeholderId]
+    );
+
+    if (noticeRes.rowCount === 0) {
+      throw new AppError(
+        404,
+        'NOTICE_NOT_FOUND',
+        'Surat penyesuaian resmi tidak ditemukan atau bukan ditujukan untuk perusahaan Anda.'
+      );
+    }
+
+    const notice = noticeRes.rows[0];
+    const cleanNote = response_note?.trim() || null;
+
+    const ackRes = await client.query(
+      `INSERT INTO contractor_acknowledgments (
+         approval_id, contractor_user_id, response_status, response_note, responded_at
+       )
+       VALUES ($1, $2, $3, $4, NOW())
+       ON CONFLICT (approval_id) DO UPDATE SET
+         contractor_user_id = EXCLUDED.contractor_user_id,
+         response_status = EXCLUDED.response_status,
+         response_note = EXCLUDED.response_note,
+         responded_at = NOW()
+       RETURNING approval_id, response_status, response_note, responded_at`,
+      [approvalId, userId, response_status, cleanNote]
+    );
+
+    // Catat ke agent_logs agar PM melihat respon subkontraktor di Agent Execution Trace
+    const runRes = await client.query(
+      `INSERT INTO agent_runs (project_id, trigger_type, trigger_input, status, finished_at)
+       VALUES ($1, 'APPROVAL_EXECUTION', $2, 'COMPLETED', NOW())
+       RETURNING id`,
+      [
+        projectId,
+        `Respon subkontraktor (${notice.stakeholder_name}): ${response_status}`,
+      ]
+    );
+
+    await recordAgentLog(client, {
+      runId: runRes.rows[0].id,
+      stepOrder: 1,
+      toolName: 'contractor_acknowledgment',
+      executionMode: 'AUTONOMOUS',
+      summaryText:
+        response_status === 'CONFIRMED'
+          ? `${notice.stakeholder_name} (${contractorName}) mengonfirmasi sanggup mengikuti penyesuaian jadwal.`
+          : `${notice.stakeholder_name} (${contractorName}) meminta diskusi lanjut terkait penyesuaian jadwal.`,
+      payload: {
+        approval_id: approvalId,
+        stakeholder_name: notice.stakeholder_name,
+        subject: notice.subject,
+        response_status,
+        response_note: cleanNote,
+      },
+      status: 'SUCCESS',
+      latencyMs: 1,
+    });
+
+    return ackRes.rows[0];
+  });
 }

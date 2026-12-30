@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   computeCascadeFromEditedTask,
+  computeCriticalPath,
   computeSlippageCascade,
   validateDagAndTopoSort,
 } from '../src/services/cascadeEngine.service.js';
@@ -157,4 +158,29 @@ test('cascadeEngine: inline quick-edit dengan auto_cascade menggeser fase turuna
   assert.equal(res.summary.affected_task_count, 3);
   assert.equal(res.affected_tasks.find((t) => t.task_id === 't4').proposed_start_date, '2027-01-23');
   assert.equal(res.affected_tasks.find((t) => t.task_id === 't5').proposed_end_date, '2027-02-04');
+});
+
+test('cascadeEngine: CPM computeCriticalPath membedakan Jalur Kritis (float=0) vs cabang non-kritis (float>0)', () => {
+  const tasks = [
+    { id: 'A', phase_order: 1, title: 'Pondasi', start_date: '2027-01-02', duration_days: 4 },
+    { id: 'B', phase_order: 2, title: 'Struktur Utama', start_date: '2027-01-06', duration_days: 6 },
+    { id: 'C', phase_order: 3, title: 'Pagar Samping', start_date: '2027-01-06', duration_days: 2 },
+    { id: 'D', phase_order: 4, title: 'Serah Terima', start_date: '2027-01-12', duration_days: 2 },
+  ];
+  const deps = [
+    { task_id: 'B', depends_on_task_id: 'A' },
+    { task_id: 'C', depends_on_task_id: 'A' },
+    { task_id: 'D', depends_on_task_id: 'B' },
+    { task_id: 'D', depends_on_task_id: 'C' },
+  ];
+
+  const cpm = computeCriticalPath({ tasks, dependencies: deps });
+  assert.equal(cpm.projectFinishDate, '2027-01-13');
+  assert.deepEqual(cpm.criticalTaskIds, ['A', 'B', 'D']);
+  assert.equal(cpm.byTaskId.get('A').is_critical, true);
+  assert.equal(cpm.byTaskId.get('A').total_float_days, 0);
+  assert.equal(cpm.byTaskId.get('B').is_critical, true);
+  assert.equal(cpm.byTaskId.get('C').is_critical, false);
+  assert.equal(cpm.byTaskId.get('C').total_float_days, 4);
+  assert.equal(cpm.byTaskId.get('D').is_critical, true);
 });

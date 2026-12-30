@@ -26,7 +26,7 @@ function buildClientConfig(rawUrl) {
   return {
     connectionString: parsed.toString(),
     ssl: useSsl ? { rejectUnauthorized: false } : false,
-    connectionTimeoutMillis: 10000,
+    connectionTimeoutMillis: 25000,
   };
 }
 
@@ -60,6 +60,7 @@ async function main() {
       await runSqlFile(client, 'sql/003_auth_and_hardening.sql');
       await runSqlFile(client, 'sql/004_rbac_multi_role.sql');
       await runSqlFile(client, 'sql/005_global_user_management.sql');
+      await runSqlFile(client, 'sql/006_contractor_acknowledgments.sql');
     }
     if (mode === 'seed' || mode === 'all') {
       await runSqlFile(client, 'sql/002_seed_demo.sql');

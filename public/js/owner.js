@@ -54,6 +54,10 @@
 
       renderSafeMarkdown,
 
+      printReport() {
+        global.print();
+      },
+
       formatTimestamp(iso) {
         if (!iso) return '-';
         try {

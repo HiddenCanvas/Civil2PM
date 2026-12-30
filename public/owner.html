@@ -30,7 +30,12 @@
         <span class="text-base font-bold tracking-tight text-slate-900">Civil2PM</span>
         <span class="status-tag bg-slate-100 text-slate-800">Portal Owner</span>
       </div>
-      <a href="/login" class="btn-secondary">Masuk</a>
+      <div class="flex items-center gap-2 shrink-0">
+        <button x-show="data" type="button" @click="printReport()" class="btn-secondary">
+          Cetak / PDF
+        </button>
+        <a href="/login" class="btn-secondary">Masuk</a>
+      </div>
     </div>
   </header>
 
@@ -119,7 +124,22 @@
               <template x-for="t in (data?.tasks || [])" :key="t.id">
                 <tr>
                   <td class="py-3 px-3.5 font-semibold text-slate-600" x-text="t.phase_order"></td>
-                  <td class="py-3 px-3.5 font-semibold text-slate-900 text-sm" x-text="t.title"></td>
+                  <td class="py-3 px-3.5">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="font-semibold text-slate-900 text-sm" x-text="t.title"></span>
+                      <span
+                        x-show="t.is_critical"
+                        class="status-tag bg-red-50 text-red-800 border border-red-200 !text-[10px]"
+                      >
+                        Jalur Kritis
+                      </span>
+                      <span
+                        x-show="!t.is_critical"
+                        class="status-tag bg-slate-100 text-slate-700 !text-[10px]"
+                        x-text="`Float +${t.total_float_days ?? 0} hr`"
+                      ></span>
+                    </div>
+                  </td>
                   <td class="py-3 px-3.5 text-slate-700 whitespace-nowrap" x-text="`${t.start_date} s.d. ${t.end_date} (${t.duration_days} hr)`"></td>
                   <td class="py-3 px-3.5 text-slate-700" x-text="t.stakeholder_name || '-'"></td>
                   <td class="py-3 px-3.5 min-w-[125px]">
