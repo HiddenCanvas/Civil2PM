@@ -52,6 +52,7 @@ test('auth middleware: parseCookies aman dan endpoint privat menolak akses tanpa
     ['DELETE', '/api/projects/11111111-1111-4111-8111-111111111101'],
     ['POST', '/api/demo/reset'],
     ['POST', '/api/agent/initiate'],
+    ['POST', '/api/agent/projects/11111111-1111-4111-8111-111111111101/command'],
     ['GET', '/api/admin/users'],
     ['POST', '/api/admin/users'],
     ['GET', '/api/admin/projects'],

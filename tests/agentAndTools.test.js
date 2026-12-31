@@ -28,7 +28,7 @@ test.after(async () => {
   await new Promise((resolve) => server.close(resolve));
 });
 
-test('tools/schemas: seluruh 7 tool terdaftar dan Zod guardrail bekerja ketat', () => {
+test('tools/schemas: seluruh 8 tool terdaftar dan Zod guardrail bekerja ketat', () => {
   const expectedTools = [
     'create_project_wbs',
     'extract_slippage_intent',
@@ -37,6 +37,7 @@ test('tools/schemas: seluruh 7 tool terdaftar dan Zod guardrail bekerja ketat', 
     'draft_external_notice',
     'update_project_wbs',
     'generate_status_report',
+    'plan_pm_command',
   ];
 
   for (const name of expectedTools) {
@@ -65,6 +66,35 @@ test('tools/schemas: seluruh 7 tool terdaftar dan Zod guardrail bekerja ketat', 
       }),
     (err) => err.statusCode === 422 && err.code === 'INVALID_TOOL_OUTPUT'
   );
+
+  // Valid plan_pm_command (multi-aksi DB)
+  const cmd = validateToolArgs('plan_pm_command', {
+    intent_type: 'WORKSPACE_MUTATION',
+    summary: 'Mengubah biaya operasional harian menjadi Rp 2.000.000 dan menambah fase Instalasi Pagar.',
+    clarification_question: null,
+    project_updates: {
+      daily_operational_cost: 2000000,
+      target_end_date: '2027-02-20',
+    },
+    stakeholder_actions: null,
+    wbs_changes: {
+      change_summary: 'Menambah fase Instalasi Pagar 5 hari.',
+      add_tasks: [
+        {
+          temp_key: 'instalasi_pagar',
+          title: 'Instalasi Pagar Keliling',
+          duration_days: 5,
+          depends_on_task_ids: ['33333333-3333-4333-8333-333333333305'],
+          depends_on_keys: [],
+        },
+      ],
+      update_tasks: null,
+      remove_task_ids: null,
+    },
+    also_generate_report: false,
+  });
+  assert.equal(cmd.project_updates.daily_operational_cost, 2000000);
+  assert.equal(cmd.wbs_changes.add_tasks.length, 1);
 
   // Invalid extract_slippage_intent (delay_days negatif)
   assert.throws(

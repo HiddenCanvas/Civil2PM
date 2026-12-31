@@ -21,6 +21,8 @@ function sanitizeJsonSchemaForGemini(schema) {
       if (v.includes('null')) {
         out.nullable = true;
       }
+    } else if (k === 'enum' && Array.isArray(v)) {
+      out.enum = v.filter((item) => item !== null);
     } else if (k === 'properties' && v && typeof v === 'object') {
       out.properties = {};
       for (const [pk, pv] of Object.entries(v)) {

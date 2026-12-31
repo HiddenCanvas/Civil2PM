@@ -53,9 +53,13 @@
       inlineEdits: {},
       impactedTaskSet: new Set(),
 
-      // Natural language AI controls
+      // Natural language AI controls (text + voice command)
       incidentInput: '',
       clarificationMessage: '',
+      lastCommandResult: null,
+      voiceSupported: false,
+      isListening: false,
+      speechRecognition: null,
       readjustInput: '',
 
       // Approval Gate
@@ -141,6 +145,9 @@
       },
 
       async init() {
+        const SpeechApi = global.SpeechRecognition || global.webkitSpeechRecognition;
+        this.voiceSupported = Boolean(SpeechApi);
+
         const validTabs = ['ringkasan', 'jadwal', 'persetujuan', 'tim', 'laporan'];
         const hashTab = (global.location.hash || '').replace(/^#/, '');
         if (validTabs.includes(hashTab)) {
@@ -565,46 +572,117 @@
       },
 
       // ======================================================================
-      // AI Agent Flows: Incident Scanner, Re-Adjust, Smart Initiation, Report
+      // AI Agent Flows: Unified Command (Teks + Suara), Incident, Re-Adjust, Report
       // ======================================================================
-      async submitIncidentReport() {
-        const text = this.incidentInput.trim();
-        if (text.length < 5) {
-          this.notify('error', 'Tuliskan laporan kendala minimal 5 karakter.');
+      toggleVoiceCommand() {
+        const SpeechApi = global.SpeechRecognition || global.webkitSpeechRecognition;
+        if (!SpeechApi) {
+          this.notify('info', 'Browser ini belum mendukung input suara. Silakan ketik perintah Anda.');
           return;
         }
-        this.busyAction = 'report-incident';
-        this.clarificationMessage = '';
+
+        if (this.isListening && this.speechRecognition) {
+          try {
+            this.speechRecognition.stop();
+          } catch {}
+          this.isListening = false;
+          return;
+        }
+
+        const recognition = new SpeechApi();
+        recognition.lang = 'id-ID';
+        recognition.interimResults = true;
+        recognition.continuous = false;
+
+        recognition.onstart = () => {
+          this.isListening = true;
+        };
+
+        recognition.onresult = (event) => {
+          let transcript = '';
+          for (let i = 0; i < event.results.length; i += 1) {
+            transcript += event.results[i][0].transcript;
+          }
+          if (transcript.trim()) {
+            this.incidentInput = transcript.trim();
+          }
+        };
+
+        recognition.onerror = (event) => {
+          this.isListening = false;
+          if (event.error !== 'aborted' && event.error !== 'no-speech') {
+            this.notify('error', `Input suara gagal (${event.error}). Pastikan izin mikrofon aktif.`);
+          }
+        };
+
+        recognition.onend = () => {
+          this.isListening = false;
+        };
+
+        this.speechRecognition = recognition;
         try {
-          const res = await global.Civil2PMApi.reportIncident(this.activeProjectId, text);
+          recognition.start();
+        } catch {
+          this.isListening = false;
+        }
+      },
+
+      async submitUnifiedCommand() {
+        const text = this.incidentInput.trim();
+        if (text.length < 4) {
+          this.notify('error', 'Tuliskan atau ucapkan perintah minimal 4 karakter.');
+          return;
+        }
+        if (this.isListening && this.speechRecognition) {
+          try {
+            this.speechRecognition.stop();
+          } catch {}
+          this.isListening = false;
+        }
+
+        this.busyAction = 'ai-command';
+        this.clarificationMessage = '';
+        this.lastCommandResult = null;
+
+        try {
+          const res = await global.Civil2PMApi.executeCommand(this.activeProjectId, text);
           const data = res.data;
 
           if (data.needs_clarification) {
             this.clarificationMessage = data.clarification_question;
             this.notify('info', 'Agen AI membutuhkan klarifikasi singkat.');
-          } else {
-            this.incidentInput = '';
-            this.approvalFilter = 'PENDING';
-            const affected = data.cascade?.summary?.affected_task_count || 0;
-            const cost = formatRupiah(data.cascade?.summary?.estimated_cost_impact || 0);
-            const alertNote = data.internal_alert?.delivered
-              ? ' Pengingat internal Telegram terkirim.'
-              : '';
-            this.notify(
-              'success',
-              `Slippage terdeteksi: ${affected} fase terdampak (risiko ${cost}). Usulan ditahan di Approval Gate.${alertNote}`
-            );
+            return;
           }
 
-          await this.loadActiveProject();
-          if (!data.needs_clarification && (data.pending_approvals || []).length > 0) {
-            this.$nextTick(() => this.scrollToApprovalGate());
+          this.incidentInput = '';
+          this.lastCommandResult = {
+            summary: data.summary,
+            intent_type: data.intent_type,
+            actions_taken: data.actions_taken || [],
+            recommended_tab: data.recommended_tab || null,
+            provider: data.llm?.provider || null,
+            latency_ms: data.llm?.latency_ms || null,
+          };
+
+          if (data.intent_type === 'INCIDENT_SLIPPAGE') {
+            this.approvalFilter = 'PENDING';
+          }
+
+          await Promise.all([this.refreshProjectList(), this.loadActiveProject()]);
+          this.notify('success', data.summary || 'Perintah AI berhasil dijalankan.');
+
+          if (data.recommended_tab && data.recommended_tab !== this.activeTab) {
+            this.$nextTick(() => this.setActiveTab(data.recommended_tab));
           }
         } catch (err) {
           this.handleApiError(err);
         } finally {
           this.busyAction = '';
         }
+      },
+
+      async submitIncidentReport() {
+        return this.submitUnifiedCommand();
       },
 
       async submitAiReadjust() {

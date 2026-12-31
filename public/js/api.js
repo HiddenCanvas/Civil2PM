@@ -165,6 +165,11 @@
       request(`/api/agent/projects/${encodeURIComponent(projectId)}/generate-report`, {
         method: 'POST',
       }),
+    executeCommand: (projectId, command) =>
+      request(`/api/agent/projects/${encodeURIComponent(projectId)}/command`, {
+        method: 'POST',
+        body: { command },
+      }),
 
     getPublicOwner: (shareToken) =>
       request(`/api/public/owner/${encodeURIComponent(shareToken)}`),

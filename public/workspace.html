@@ -177,6 +177,37 @@
     </template>
 
     <div x-show="!loading && workspace">
+      <!-- Ringkasan Aksi AI Terakhir (tampil lintas tab setelah perintah dijalankan) -->
+      <div
+        x-show="lastCommandResult"
+        class="no-print mb-6 section-surface p-4 bg-slate-50 border-slate-300 space-y-2"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div class="space-y-0.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="status-tag bg-teal-100 text-teal-900">Aksi AI Dijalankan</span>
+              <span class="text-sm font-bold text-slate-900" x-text="lastCommandResult?.summary"></span>
+            </div>
+            <div
+              x-show="lastCommandResult?.provider"
+              class="text-xs text-slate-500"
+              x-text="`Model: ${lastCommandResult?.provider} (${lastCommandResult?.latency_ms} ms)`"
+            ></div>
+          </div>
+          <button
+            type="button"
+            @click="lastCommandResult = null"
+            class="text-xs font-semibold text-slate-600 hover:text-slate-900 px-2 py-1"
+          >
+            Tutup
+          </button>
+        </div>
+        <ul x-show="(lastCommandResult?.actions_taken || []).length > 0" class="list-disc ml-5 text-xs text-slate-700 space-y-1">
+          <template x-for="(act, idx) in (lastCommandResult?.actions_taken || [])" :key="idx">
+            <li x-text="act"></li>
+          </template>
+        </ul>
+      </div>
 
       <!-- ================================================================== -->
       <!-- VIEW 1: RINGKASAN (1 Primary Action + Real Decision Metrics)        -->
@@ -210,48 +241,72 @@
           </div>
         </div>
 
-        <!-- Primary Action: Report Field Incident -->
+        <!-- Primary Action: Unified AI Command Box (Text + Voice) -->
         <div class="section-surface p-6 space-y-3">
-          <form @submit.prevent="submitIncidentReport()" class="space-y-3">
+          <form @submit.prevent="submitUnifiedCommand()" class="space-y-3">
             <div>
               <label for="incident-input" class="block text-base font-bold text-slate-900">
-                Laporkan Kendala Lapangan
+                Perintah AI Proyek (Teks atau Suara)
               </label>
               <p class="text-sm text-slate-600 mt-0.5">
-                Tulis kondisi lapangan dengan bahasa biasa untuk menghitung dampak pergeseran fase berantai dan estimasi biaya keterlambatan.
+                Tulis atau ucapkan apa yang ingin diubah — agen otomatis memperbarui jadwal &amp; efek domino di database, parameter proyek, kontak tim, laporan eksekutif, atau menahan revisi kendala di Approval Gate.
               </p>
             </div>
-            <div class="flex flex-col sm:flex-row gap-3">
+            <div class="flex flex-col sm:flex-row gap-2.5">
               <input
                 id="incident-input"
                 type="text"
                 x-model="incidentInput"
-                placeholder="Contoh: Hujan deras 3 hari di Blok A, pekerjaan pondasi mundur 4 hari"
+                placeholder="Contoh: Tambah fase Instalasi Pagar 5 hari setelah Finishing, atau ubah biaya harian jadi 2 juta"
                 class="field-input flex-1"
               />
               <button
+                x-show="voiceSupported"
+                type="button"
+                @click="toggleVoiceCommand()"
+                :disabled="busyAction === 'ai-command'"
+                class="btn-secondary whitespace-nowrap"
+                :class="isListening && '!border-red-500 !text-red-700 !bg-red-50'"
+              >
+                <span x-text="isListening ? 'Mendengarkan... (Stop)' : 'Input Suara'"></span>
+              </button>
+              <button
                 type="submit"
-                :disabled="busyAction === 'report-incident'"
+                :disabled="busyAction === 'ai-command'"
                 class="btn-primary-lg whitespace-nowrap"
               >
-                <span x-text="busyAction === 'report-incident' ? 'Menganalisis Dampak...' : 'Pindai Dampak'"></span>
+                <span x-text="busyAction === 'ai-command' ? 'Memproses Perintah...' : 'Jalankan Perintah'"></span>
               </button>
             </div>
-            <div class="flex flex-wrap items-center gap-4 text-xs text-slate-600 pt-1">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600 pt-1">
               <span>Contoh cepat:</span>
               <button
                 type="button"
                 @click="incidentInput = 'Hujan deras 3 hari di Blok A, pekerjaan pondasi mundur 4 hari'"
                 class="text-[#0f4c81] font-semibold hover:underline"
               >
-                Pondasi mundur 4 hari karena hujan
+                Pondasi mundur 4 hari (HITL)
               </button>
               <button
                 type="button"
-                @click="incidentInput = 'Pengiriman bata ringan tertahan 2 hari, pekerjaan pasang bata mundur 2 hari'"
+                @click="incidentInput = 'Tambahkan fase Instalasi Pagar 5 hari setelah Finishing'"
                 class="text-[#0f4c81] font-semibold hover:underline"
               >
-                Pasang bata mundur 2 hari
+                Tambah fase Instalasi Pagar
+              </button>
+              <button
+                type="button"
+                @click="incidentInput = 'Ubah biaya operasional harian jadi 2 juta dan naikkan progres pondasi ke 70 persen'"
+                class="text-[#0f4c81] font-semibold hover:underline"
+              >
+                Ubah biaya 2 jt &amp; progres pondasi 70%
+              </button>
+              <button
+                type="button"
+                @click="incidentInput = 'Buatkan laporan status eksekutif terbaru'"
+                class="text-[#0f4c81] font-semibold hover:underline"
+              >
+                Buat laporan terbaru
               </button>
             </div>
           </form>

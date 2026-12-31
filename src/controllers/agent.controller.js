@@ -48,3 +48,16 @@ export async function generateStatusReport(req, res, next) {
     return next(err);
   }
 }
+
+export async function executePmCommand(req, res, next) {
+  try {
+    const result = await orchestrator.executePmCommandWithAgent(
+      req.validated.params.id,
+      req.user.id,
+      req.validated.body
+    );
+    return sendSuccess(res, result);
+  } catch (err) {
+    return next(err);
+  }
+}

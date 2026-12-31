@@ -282,6 +282,14 @@ export async function handleUpdateProjectWbs(
     }
   }
 
+  // Validasi stakeholder_id yang direferensikan agar selalu anggota proyek ini
+  const validStRes = await client.query(
+    'SELECT stakeholder_id FROM project_stakeholders WHERE project_id = $1',
+    [projectId]
+  );
+  const validStakeholderIds = new Set(validStRes.rows.map((r) => r.stakeholder_id));
+
+  const directlyUpdatedIds = new Set();
   for (const upd of wbsUpdateArgs.update_tasks || []) {
     const target = updatedExistingMap.get(upd.task_id);
     if (!target) {
@@ -295,7 +303,24 @@ export async function handleUpdateProjectWbs(
     if (upd.duration_days !== undefined) target.duration_days = upd.duration_days;
     if (upd.start_date !== undefined) target.start_date = upd.start_date;
     if (upd.status !== undefined) target.status = upd.status;
-    if (upd.progress_pct !== undefined) target.progress_pct = upd.progress_pct;
+    if (upd.progress_pct !== undefined) {
+      target.progress_pct = upd.progress_pct;
+      if (upd.status === undefined) {
+        if (upd.progress_pct === 100) target.status = 'COMPLETED';
+        else if (upd.progress_pct > 0 && target.status === 'NOT_STARTED') target.status = 'IN_PROGRESS';
+      }
+    }
+    if (upd.stakeholder_id !== undefined) {
+      if (upd.stakeholder_id && !validStakeholderIds.has(upd.stakeholder_id)) {
+        throw new AppError(
+          400,
+          'INVALID_STAKEHOLDER',
+          'Stakeholder yang ditugaskan tidak terdaftar pada proyek ini.'
+        );
+      }
+      target.stakeholder_id = upd.stakeholder_id;
+    }
+    directlyUpdatedIds.add(target.id);
   }
 
   // Bangun graf gabungan untuk validasi Kahn's DAG (eksisting tersisa + add_tasks berbasis temp_key)
@@ -353,42 +378,60 @@ export async function handleUpdateProjectWbs(
 
   const { orderedIds, predecessorsMap } = validateDagAndTopoSort(combinedTasks, combinedDeps);
 
-  // Hitung tanggal mulai deterministik untuk task baru jika start_date tidak diset
+  // Hitung tanggal mulai deterministik + forward cascade otomatis untuk fase turunan
   const dateMap = new Map();
-  for (const t of combinedTasks) {
-    if (!t.is_new) {
-      dateMap.set(t.id, {
-        start_date: toIsoDateString(t.start_date),
-        end_date: computeInclusiveEndDate(t.start_date, Number(t.duration_days)),
-      });
-    }
-  }
+  const cascadedExistingIds = new Set();
 
   for (const nodeId of orderedIds) {
     const def = newTaskDefs.find((n) => n.virtual_id === nodeId);
-    if (!def) continue;
-
-    let startDate = def.start_date ? toIsoDateString(def.start_date) : null;
     const preds = predecessorsMap.get(nodeId);
-    if (!startDate && preds && preds.size > 0) {
-      let latestNext = null;
-      for (const predId of preds) {
-        const predRange = dateMap.get(predId);
-        if (predRange) {
-          const cand = addDaysUtc(predRange.end_date, 1);
-          latestNext = latestNext ? maxIsoDate(latestNext, cand) : cand;
+
+    if (def) {
+      let startDate = def.start_date ? toIsoDateString(def.start_date) : null;
+      if (!startDate && preds && preds.size > 0) {
+        let latestNext = null;
+        for (const predId of preds) {
+          const predRange = dateMap.get(predId);
+          if (predRange) {
+            const cand = addDaysUtc(predRange.end_date, 1);
+            latestNext = latestNext ? maxIsoDate(latestNext, cand) : cand;
+          }
+        }
+        startDate = latestNext;
+      }
+      if (!startDate) {
+        startDate = toIsoDateString(projectStartDate);
+      }
+
+      dateMap.set(nodeId, {
+        start_date: startDate,
+        end_date: computeInclusiveEndDate(startDate, Number(def.duration_days)),
+      });
+    } else {
+      const target = updatedExistingMap.get(nodeId);
+      let startDate = toIsoDateString(target.start_date);
+
+      if (preds && preds.size > 0) {
+        for (const predId of preds) {
+          const predRange = dateMap.get(predId);
+          if (predRange) {
+            const requiredStart = addDaysUtc(predRange.end_date, 1);
+            if (requiredStart > startDate) {
+              startDate = requiredStart;
+              target.start_date = requiredStart;
+              if (!directlyUpdatedIds.has(nodeId)) {
+                cascadedExistingIds.add(nodeId);
+              }
+            }
+          }
         }
       }
-      startDate = latestNext;
-    }
-    if (!startDate) {
-      startDate = toIsoDateString(projectStartDate);
-    }
 
-    dateMap.set(nodeId, {
-      start_date: startDate,
-      end_date: computeInclusiveEndDate(startDate, Number(def.duration_days)),
-    });
+      dateMap.set(nodeId, {
+        start_date: startDate,
+        end_date: computeInclusiveEndDate(startDate, Number(target.duration_days)),
+      });
+    }
   }
 
   // Eksekusi mutasi ke PostgreSQL
@@ -396,18 +439,26 @@ export async function handleUpdateProjectWbs(
     await client.query('DELETE FROM tasks WHERE id = $1 AND project_id = $2', [remId, projectId]);
   }
 
-  for (const upd of wbsUpdateArgs.update_tasks || []) {
-    const target = updatedExistingMap.get(upd.task_id);
+  const idsToPersist = new Set([...directlyUpdatedIds, ...cascadedExistingIds]);
+  for (const taskId of idsToPersist) {
+    const target = updatedExistingMap.get(taskId);
     await client.query(
       `UPDATE tasks
-       SET title = $1, duration_days = $2, start_date = $3, status = $4, progress_pct = $5, version = version + 1
-       WHERE id = $6 AND project_id = $7`,
+       SET title = $1,
+           duration_days = $2,
+           start_date = $3,
+           status = $4,
+           progress_pct = $5,
+           stakeholder_id = $6,
+           version = version + 1
+       WHERE id = $7 AND project_id = $8`,
       [
         target.title,
         target.duration_days,
         target.start_date,
         target.status,
         target.progress_pct,
+        target.stakeholder_id ?? null,
         target.id,
         projectId,
       ]
@@ -419,13 +470,24 @@ export async function handleUpdateProjectWbs(
 
   for (const def of newTaskDefs) {
     const range = dateMap.get(def.virtual_id);
+    const assignedStakeholderId =
+      def.stakeholder_id && validStakeholderIds.has(def.stakeholder_id)
+        ? def.stakeholder_id
+        : null;
     const insRes = await client.query(
       `INSERT INTO tasks (
          project_id, stakeholder_id, phase_order, title, start_date, duration_days, progress_pct, status
        )
-       VALUES ($1, NULL, $2, $3, $4, $5, 0, 'NOT_STARTED')
+       VALUES ($1, $2, $3, $4, $5, $6, 0, 'NOT_STARTED')
        RETURNING id, phase_order, title, start_date, duration_days, progress_pct, status, version`,
-      [projectId, def.phase_order, def.title, range.start_date, def.duration_days]
+      [
+        projectId,
+        assignedStakeholderId,
+        def.phase_order,
+        def.title,
+        range.start_date,
+        def.duration_days,
+      ]
     );
     const created = insRes.rows[0];
     virtualToUuid.set(def.virtual_id, created.id);
@@ -455,9 +517,11 @@ export async function handleUpdateProjectWbs(
 
   return {
     added_count: addedTasks.length,
-    updated_count: (wbsUpdateArgs.update_tasks || []).length,
+    updated_count: directlyUpdatedIds.size,
+    cascaded_count: cascadedExistingIds.size,
     removed_count: removeSet.size,
     added_tasks: addedTasks,
+    cascaded_task_ids: Array.from(cascadedExistingIds),
   };
 }
 

@@ -80,6 +80,14 @@ const readjustBody = z.object({
     .max(1000, 'Instruksi AI Re-Adjust maksimal 1000 karakter.'),
 });
 
+const commandBody = z.object({
+  command: z
+    .string()
+    .trim()
+    .min(4, 'Perintah AI minimal 4 karakter.')
+    .max(1500, 'Perintah AI maksimal 1500 karakter.'),
+});
+
 const requirePm = requireRoles('PM', 'ADMIN');
 const requireFieldTeam = requireRoles('PM', 'SUPERVISOR', 'ADMIN');
 
@@ -104,6 +112,13 @@ router.post(
   requirePm,
   validate({ params: projectIdParams }),
   agentController.generateStatusReport
+);
+
+router.post(
+  '/projects/:id/command',
+  requirePm,
+  validate({ params: projectIdParams, body: commandBody }),
+  agentController.executePmCommand
 );
 
 export default router;

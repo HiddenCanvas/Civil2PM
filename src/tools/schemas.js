@@ -215,6 +215,10 @@ export const TOOL_JSON_SCHEMAS = Object.freeze({
                 description: 'Daftar temp_key fase baru lain yang menjadi pendahulu.',
                 items: { type: 'string' },
               },
+              stakeholder_id: {
+                type: ['string', 'null'],
+                description: 'Opsional UUID stakeholder PIC dari daftar stakeholder proyek.',
+              },
             },
             required: ['temp_key', 'title', 'duration_days'],
           },
@@ -234,6 +238,10 @@ export const TOOL_JSON_SCHEMAS = Object.freeze({
                 enum: ['NOT_STARTED', 'IN_PROGRESS', 'DELAYED', 'COMPLETED'],
               },
               progress_pct: { type: 'integer' },
+              stakeholder_id: {
+                type: ['string', 'null'],
+                description: 'Opsional UUID stakeholder PIC baru.',
+              },
             },
             required: ['task_id'],
           },
@@ -262,6 +270,126 @@ export const TOOL_JSON_SCHEMAS = Object.freeze({
         },
       },
       required: ['summary_markdown'],
+    },
+  },
+
+  plan_pm_command: {
+    name: 'plan_pm_command',
+    description:
+      'Menerjemahkan perintah bebas bahasa alami dari Project Manager menjadi satu atau beberapa aksi terstruktur: laporan kendala keterlambatan (masuk jalur Approval Gate HITL), perubahan jadwal/WBS/progres/PIC, perubahan parameter proyek, penambahan/pembaruan stakeholder, atau pembuatan laporan eksekutif.',
+    parameters: {
+      type: 'object',
+      properties: {
+        intent_type: {
+          type: 'string',
+          enum: [
+            'INCIDENT_SLIPPAGE',
+            'WORKSPACE_MUTATION',
+            'GENERATE_REPORT',
+            'CLARIFICATION_NEEDED',
+          ],
+          description:
+            'INCIDENT_SLIPPAGE jika PM melaporkan kendala lapangan/hujan/material telat yang memicu keterlambatan & butuh Approval Gate/notifikasi eksternal; WORKSPACE_MUTATION jika PM memerintahkan perubahan langsung jadwal/WBS/progres/parameter proyek/stakeholder; GENERATE_REPORT jika hanya meminta laporan status terbaru; CLARIFICATION_NEEDED jika perintah kurang jelas atau kekurangan data wajib.',
+        },
+        summary: {
+          type: 'string',
+          description: 'Ringkasan padat 1 kalimat Bahasa Indonesia mengenai aksi yang dipahami agen.',
+        },
+        clarification_question: {
+          type: ['string', 'null'],
+          description: 'Pertanyaan klarifikasi singkat jika intent_type=CLARIFICATION_NEEDED, selain itu null.',
+        },
+        project_updates: {
+          type: ['object', 'null'],
+          description: 'Perubahan parameter proyek pada tabel projects jika diminta PM, selain itu null.',
+          properties: {
+            name: { type: ['string', 'null'] },
+            unit_spec: { type: ['string', 'null'] },
+            start_date: { type: ['string', 'null'], description: 'Format YYYY-MM-DD' },
+            target_end_date: { type: ['string', 'null'], description: 'Format YYYY-MM-DD' },
+            daily_operational_cost: { type: ['number', 'null'] },
+            special_constraints: { type: ['string', 'null'] },
+            auto_internal_alert: { type: ['boolean', 'null'] },
+          },
+        },
+        stakeholder_actions: {
+          type: ['array', 'null'],
+          description: 'Daftar penambahan atau pembaruan stakeholder proyek jika diminta PM.',
+          items: {
+            type: 'object',
+            properties: {
+              action: { type: 'string', enum: ['CREATE', 'UPDATE'] },
+              stakeholder_id: {
+                type: ['string', 'null'],
+                description: 'UUID persis jika action=UPDATE; null jika CREATE.',
+              },
+              name: { type: ['string', 'null'] },
+              category: {
+                type: ['string', 'null'],
+                description: 'INTERNAL atau EXTERNAL.',
+              },
+              role_title: { type: ['string', 'null'] },
+              email: { type: ['string', 'null'] },
+              telegram_chat_id: { type: ['string', 'null'] },
+            },
+            required: ['action'],
+          },
+        },
+        wbs_changes: {
+          type: ['object', 'null'],
+          description: 'Perubahan fase pekerjaan (tambah, ubah durasi/tanggal/progres/status/PIC, hapus) jika diminta PM.',
+          properties: {
+            change_summary: { type: ['string', 'null'] },
+            add_tasks: {
+              type: ['array', 'null'],
+              items: {
+                type: 'object',
+                properties: {
+                  temp_key: { type: 'string' },
+                  title: { type: 'string' },
+                  duration_days: { type: 'integer' },
+                  start_date: { type: ['string', 'null'] },
+                  stakeholder_id: { type: ['string', 'null'] },
+                  depends_on_task_ids: {
+                    type: ['array', 'null'],
+                    items: { type: 'string' },
+                  },
+                  depends_on_keys: {
+                    type: ['array', 'null'],
+                    items: { type: 'string' },
+                  },
+                },
+                required: ['temp_key', 'title', 'duration_days'],
+              },
+            },
+            update_tasks: {
+              type: ['array', 'null'],
+              items: {
+                type: 'object',
+                properties: {
+                  task_id: { type: 'string' },
+                  title: { type: ['string', 'null'] },
+                  duration_days: { type: ['integer', 'null'] },
+                  start_date: { type: ['string', 'null'] },
+                  status: { type: ['string', 'null'] },
+                  progress_pct: { type: ['integer', 'null'] },
+                  stakeholder_id: { type: ['string', 'null'] },
+                },
+                required: ['task_id'],
+              },
+            },
+            remove_task_ids: {
+              type: ['array', 'null'],
+              items: { type: 'string' },
+            },
+          },
+        },
+        also_generate_report: {
+          type: ['boolean', 'null'],
+          description: 'True jika PM juga meminta penyusunan laporan status eksekutif setelah perubahan.',
+        },
+      },
+      required: ['intent_type', 'summary'],
     },
   },
 });
@@ -340,8 +468,18 @@ export const TOOL_ZOD_SCHEMAS = Object.freeze({
             .union([isoDateSchema, z.literal(''), z.null()])
             .optional()
             .transform((v) => (v ? v : null)),
-          depends_on_task_ids: z.array(uuidSchema).default([]),
-          depends_on_keys: z.array(slugKeySchema).default([]),
+          depends_on_task_ids: z
+            .union([z.array(uuidSchema), z.null()])
+            .optional()
+            .transform((v) => v || []),
+          depends_on_keys: z
+            .union([z.array(slugKeySchema), z.null()])
+            .optional()
+            .transform((v) => v || []),
+          stakeholder_id: z
+            .union([uuidSchema, z.literal(''), z.null()])
+            .optional()
+            .transform((v) => (v ? v : null)),
         })
       )
       .max(10)
@@ -350,20 +488,233 @@ export const TOOL_ZOD_SCHEMAS = Object.freeze({
       .array(
         z.object({
           task_id: uuidSchema,
-          title: z.string().trim().min(2).max(150).optional(),
-          duration_days: z.coerce.number().int().min(1).max(365).optional(),
-          start_date: isoDateSchema.optional(),
-          status: taskStatusEnum.optional(),
-          progress_pct: z.coerce.number().int().min(0).max(100).optional(),
+          title: z
+            .union([z.string().trim().min(2).max(150), z.null()])
+            .optional()
+            .transform((v) => (v === null ? undefined : v)),
+          duration_days: z
+            .union([z.coerce.number().int().min(1).max(365), z.null()])
+            .optional()
+            .transform((v) => (v === null ? undefined : v)),
+          start_date: z
+            .union([isoDateSchema, z.literal(''), z.null()])
+            .optional()
+            .transform((v) => (v ? v : undefined)),
+          status: z
+            .union([taskStatusEnum, z.literal(''), z.null()])
+            .optional()
+            .transform((v) => (v ? v : undefined)),
+          progress_pct: z
+            .union([z.coerce.number().int().min(0).max(100), z.null()])
+            .optional()
+            .transform((v) => (v === null ? undefined : v)),
+          stakeholder_id: z
+            .union([uuidSchema, z.literal(''), z.null()])
+            .optional()
+            .transform((v) => (v === '' ? null : v)),
         })
       )
       .max(20)
       .default([]),
-    remove_task_ids: z.array(uuidSchema).max(20).default([]),
+    remove_task_ids: z
+      .union([z.array(uuidSchema).max(20), z.null()])
+      .optional()
+      .transform((v) => v || []),
   }),
 
   generate_status_report: z.object({
     summary_markdown: z.string().trim().min(20).max(6000),
+  }),
+
+  plan_pm_command: z.object({
+    intent_type: z.enum([
+      'INCIDENT_SLIPPAGE',
+      'WORKSPACE_MUTATION',
+      'GENERATE_REPORT',
+      'CLARIFICATION_NEEDED',
+    ]),
+    summary: z.string().trim().min(3).max(300),
+    clarification_question: z
+      .union([z.string().trim().max(400), z.null()])
+      .optional()
+      .transform((v) => (v ? v : null)),
+    project_updates: z
+      .union([
+        z.object({
+          name: z
+            .union([z.string().trim().min(2).max(150), z.literal(''), z.null()])
+            .optional()
+            .transform((v) => (v ? v : undefined)),
+          unit_spec: z
+            .union([z.string().trim().min(2).max(120), z.literal(''), z.null()])
+            .optional()
+            .transform((v) => (v ? v : undefined)),
+          start_date: z
+            .union([isoDateSchema, z.literal(''), z.null()])
+            .optional()
+            .transform((v) => (v ? v : undefined)),
+          target_end_date: z
+            .union([isoDateSchema, z.literal(''), z.null()])
+            .optional()
+            .transform((v) => (v ? v : undefined)),
+          daily_operational_cost: z
+            .union([z.coerce.number().min(0).max(999999999999.99), z.null()])
+            .optional()
+            .transform((v) => (v === null ? undefined : v)),
+          special_constraints: z
+            .union([z.string().trim().max(2000), z.null()])
+            .optional()
+            .transform((v) => (v === null ? undefined : v)),
+          auto_internal_alert: z
+            .union([z.boolean(), z.null()])
+            .optional()
+            .transform((v) => (v === null ? undefined : v)),
+        }),
+        z.null(),
+      ])
+      .optional()
+      .transform((v) => {
+        if (!v) return null;
+        const cleaned = Object.fromEntries(
+          Object.entries(v).filter(([, val]) => val !== undefined)
+        );
+        return Object.keys(cleaned).length > 0 ? cleaned : null;
+      }),
+    stakeholder_actions: z
+      .union([
+        z
+          .array(
+            z.object({
+              action: z.enum(['CREATE', 'UPDATE']),
+              stakeholder_id: z
+                .union([uuidSchema, z.literal(''), z.null()])
+                .optional()
+                .transform((v) => (v ? v : null)),
+              name: z
+                .union([z.string().trim().min(2).max(120), z.literal(''), z.null()])
+                .optional()
+                .transform((v) => (v ? v : undefined)),
+              category: z
+                .union([z.enum(['INTERNAL', 'EXTERNAL']), z.literal(''), z.null()])
+                .optional()
+                .transform((v) => (v ? v : undefined)),
+              role_title: z
+                .union([z.string().trim().min(2).max(100), z.literal(''), z.null()])
+                .optional()
+                .transform((v) => (v ? v : undefined)),
+              email: z
+                .union([z.string().trim().email().max(160), z.literal(''), z.null()])
+                .optional()
+                .transform((v) => (v ? v : undefined)),
+              telegram_chat_id: z
+                .union([z.string().trim().min(1).max(64), z.literal(''), z.null()])
+                .optional()
+                .transform((v) => (v ? v : undefined)),
+            })
+          )
+          .max(10),
+        z.null(),
+      ])
+      .optional()
+      .transform((v) => (Array.isArray(v) ? v : [])),
+    wbs_changes: z
+      .union([
+        z.object({
+          change_summary: z
+            .union([z.string().trim().max(255), z.null()])
+            .optional()
+            .transform((v) => (v ? v : 'Pembaruan jadwal WBS berdasarkan perintah PM.')),
+          add_tasks: z
+            .union([
+              z
+                .array(
+                  z.object({
+                    temp_key: slugKeySchema,
+                    title: z.string().trim().min(2).max(150),
+                    duration_days: z.coerce.number().int().min(1).max(365),
+                    start_date: z
+                      .union([isoDateSchema, z.literal(''), z.null()])
+                      .optional()
+                      .transform((v) => (v ? v : null)),
+                    stakeholder_id: z
+                      .union([uuidSchema, z.literal(''), z.null()])
+                      .optional()
+                      .transform((v) => (v ? v : null)),
+                    depends_on_task_ids: z
+                      .union([z.array(uuidSchema), z.null()])
+                      .optional()
+                      .transform((v) => v || []),
+                    depends_on_keys: z
+                      .union([z.array(slugKeySchema), z.null()])
+                      .optional()
+                      .transform((v) => v || []),
+                  })
+                )
+                .max(10),
+              z.null(),
+            ])
+            .optional()
+            .transform((v) => v || []),
+          update_tasks: z
+            .union([
+              z
+                .array(
+                  z.object({
+                    task_id: uuidSchema,
+                    title: z
+                      .union([z.string().trim().min(2).max(150), z.literal(''), z.null()])
+                      .optional()
+                      .transform((v) => (v ? v : undefined)),
+                    duration_days: z
+                      .union([z.coerce.number().int().min(1).max(365), z.null()])
+                      .optional()
+                      .transform((v) => (v === null ? undefined : v)),
+                    start_date: z
+                      .union([isoDateSchema, z.literal(''), z.null()])
+                      .optional()
+                      .transform((v) => (v ? v : undefined)),
+                    status: z
+                      .union([taskStatusEnum, z.literal(''), z.null()])
+                      .optional()
+                      .transform((v) => (v ? v : undefined)),
+                    progress_pct: z
+                      .union([z.coerce.number().int().min(0).max(100), z.null()])
+                      .optional()
+                      .transform((v) => (v === null ? undefined : v)),
+                    stakeholder_id: z
+                      .union([uuidSchema, z.literal(''), z.null()])
+                      .optional()
+                      .transform((v) => (v === '' ? null : v)),
+                  })
+                )
+                .max(20),
+              z.null(),
+            ])
+            .optional()
+            .transform((v) => v || []),
+          remove_task_ids: z
+            .union([z.array(uuidSchema).max(20), z.null()])
+            .optional()
+            .transform((v) => v || []),
+        }),
+        z.null(),
+      ])
+      .optional()
+      .transform((v) => {
+        if (!v) return null;
+        if (
+          v.add_tasks.length === 0 &&
+          v.update_tasks.length === 0 &&
+          v.remove_task_ids.length === 0
+        ) {
+          return null;
+        }
+        return v;
+      }),
+    also_generate_report: z
+      .union([z.boolean(), z.null()])
+      .optional()
+      .transform((v) => Boolean(v)),
   }),
 });
 
